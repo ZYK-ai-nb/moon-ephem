@@ -6,6 +6,10 @@
 MoonBit 标准库，支持 Wasm、Wasm-GC、JS、Native。使用 CSPICE 独立生成测试数据，
 并用真实 JPL DE430 摘录做文件与跨后端对照。源码、验证和边界见 [使用说明](README.mbt.md)。
 
+与 skycal 等作品在天体位置计算上有交集，与 jplephem 是明确的移植关系。具体范围是
+外部 SPK 字节、段优先级及中心链求值；采用条件和固定提交证据见
+[功能重合逐项对照](docs/related-work.md)。不以纯 MoonBit 或 Wasm 支持单独主张创新。
+
 ```sh
 python scripts/fetch_kernel.py
 node scripts/query.mjs work/kernels/de430-2015-03-02.bsp testdata/real-example-request.json work/real-state.json

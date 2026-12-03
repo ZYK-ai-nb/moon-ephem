@@ -1,0 +1,117 @@
+{
+  "reviewed_at": "2026-12-04",
+  "scope": "README, all committed .mbti files, and the specified porting list; no competitor execution or exhaustive ecosystem audit",
+  "projects": [
+    {
+      "repository": "Juwan-Hwang/moonerfa",
+      "commit": "7337cd189b688bfc8355ebe16dfba1f07d3b3d1b",
+      "public_interface_files_in_tree": 1,
+      "interface_files_reviewed": 1,
+      "evidence": [
+        {
+          "file": "src/pkg.generated.mbti",
+          "sha256": "2146f56e3e8075a8e083d622f70cd4409599194c2867e6cfdc50c04988b85b74",
+          "url": "https://github.com/Juwan-Hwang/moonerfa/blob/7337cd189b688bfc8355ebe16dfba1f07d3b3d1b/src/pkg.generated.mbti",
+          "relevant_symbols": [
+            "cal2jd",
+            "dtf2d",
+            "taitt",
+            "tdbtt",
+            "tttdb",
+            "utctai"
+          ]
+        },
+        {
+          "file": "README.md",
+          "sha256": "30a34ebb3dd486f88fd3eabe736bf6740257be91650ddc16381e8874339552d3",
+          "url": "https://github.com/Juwan-Hwang/moonerfa/blob/7337cd189b688bfc8355ebe16dfba1f07d3b3d1b/README.md"
+        },
+        {
+          "file": "PORTING.md",
+          "sha256": "d54163e1bcc3741fe1d2dee9f0559b939eb9710d8d3e5ba1c053908eb907c094",
+          "url": "https://github.com/Juwan-Hwang/moonerfa/blob/7337cd189b688bfc8355ebe16dfba1f07d3b3d1b/PORTING.md"
+        },
+        {
+          "file": "upstream/functions.txt",
+          "sha256": "6bd11cd34b182ec84c9940ded9b11b39c7df888e6c3b979b7179640533dc47fd",
+          "url": "https://github.com/Juwan-Hwang/moonerfa/blob/7337cd189b688bfc8355ebe16dfba1f07d3b3d1b/upstream/functions.txt"
+        }
+      ],
+      "observations": [
+        "README reports 80 of 247 ERFA routines ported.",
+        "PORTING marks epv00, moon98 and plan94 as not ported; upstream function names are scope, not implementation.",
+        "Reviewed public interface includes calendar and time-scale functions, not an SPK Bytes reader.",
+        "This is a current source observation, not a claim about future coverage."
+      ]
+    },
+    {
+      "repository": "jiujitong/moonbit-skycal",
+      "commit": "420dcd8db7f13f36af7481e92fe01a3eac4a5cf5",
+      "public_interface_files_in_tree": 2,
+      "interface_files_reviewed": 2,
+      "evidence": [
+        {
+          "file": "cmd/main/pkg.generated.mbti",
+          "sha256": "0a2e74a607fca15dbc08736867eac9e2fd9d6977437e6755607f14a66be9722f",
+          "url": "https://github.com/jiujitong/moonbit-skycal/blob/420dcd8db7f13f36af7481e92fe01a3eac4a5cf5/cmd/main/pkg.generated.mbti",
+          "relevant_symbols": []
+        },
+        {
+          "file": "pkg.generated.mbti",
+          "sha256": "3db3b99ff04b8605dc8578f0f2dc6a7e6e7e9b7b2b6dde9482212e8fb940770b",
+          "url": "https://github.com/jiujitong/moonbit-skycal/blob/420dcd8db7f13f36af7481e92fe01a3eac4a5cf5/pkg.generated.mbti",
+          "relevant_symbols": [
+            "planet_position",
+            "moon_position",
+            "sun_position"
+          ]
+        },
+        {
+          "file": "README.md",
+          "sha256": "c867d445b603e9d2f14a557b1ca3cc5715ca631b07bdbdd83f16be85493e0e98",
+          "url": "https://github.com/jiujitong/moonbit-skycal/blob/420dcd8db7f13f36af7481e92fe01a3eac4a5cf5/README.md"
+        }
+      ],
+      "observations": [
+        "Public interface includes planet_position, moon_position and sun_position.",
+        "README identifies planetary calculations as using JPL mean orbital elements.",
+        "Reviewed public interface does not expose an external SPK Bytes reader.",
+        "Shared celestial-position use cases are explicitly acknowledged; accuracy and performance were not compared."
+      ]
+    },
+    {
+      "repository": "cosettese/MoonAstroFITS",
+      "commit": "b84398fe6e5238a264536ccf04e5e021b69645c7",
+      "public_interface_files_in_tree": 2,
+      "interface_files_reviewed": 2,
+      "evidence": [
+        {
+          "file": "cmd/main/pkg.generated.mbti",
+          "sha256": "a21aeb53c0f160363597714695fb63ec71aae347899a4ab4437ad599b61e0779",
+          "url": "https://github.com/cosettese/MoonAstroFITS/blob/b84398fe6e5238a264536ccf04e5e021b69645c7/cmd/main/pkg.generated.mbti",
+          "relevant_symbols": []
+        },
+        {
+          "file": "pkg.generated.mbti",
+          "sha256": "d8d563e17d96b207ccced3140c2429276c24bcbb71b0e069485c2b83861df105",
+          "url": "https://github.com/cosettese/MoonAstroFITS/blob/b84398fe6e5238a264536ccf04e5e021b69645c7/pkg.generated.mbti",
+          "relevant_symbols": [
+            "parse_fits",
+            "decode_floating_image",
+            "parse_binary_table"
+          ]
+        },
+        {
+          "file": "README.md",
+          "sha256": "f443dcd3f6d74edff500b38061ee33b372263bd7a4a763ec77ef57d059ba63fe",
+          "url": "https://github.com/cosettese/MoonAstroFITS/blob/b84398fe6e5238a264536ccf04e5e021b69645c7/README.md"
+        }
+      ],
+      "observations": [
+        "Public interface includes parse_fits(Bytes), image and binary-table decoders.",
+        "Astronomy and portable binary parsing overlap, but the documented format is FITS, not DAF/SPK.",
+        "No competitor was executed and behavior outside the reviewed files was not audited."
+      ]
+    }
+  ]
+}

@@ -57,3 +57,16 @@ API 校验原始 tree/commit SHA 完全一致后同步，未改写原作者、�
 
 无使用方接入与性能基准证据，不声称强于现有天文工具。原始日志位于忽略的
 `work/validation/`；来源与许可见 [provenance](provenance.md)。
+
+## 2026-12-04 申报重合说明复核
+
+核对三个同领域仓库固定提交的五个公共接口文件、README，以及 moonerfa 的移植进度，
+保存路径、提交和 SHA-256。没有运行竞品或进行性能比较；检索不证明生态唯一。
+申报书与 README 已明确列出共享能力、jplephem 移植关系、采用条件和不支持的需求，
+详见 [逐项对照](related-work.md) 与 [证据索引](overlap-evidence.json)。
+
+本次没有修改生产代码或新增产品能力。实际重跑 `moon fmt --check`、`moon info`、
+`moon check --target all --deny-warn` 均通过；Wasm、Wasm-GC、JS 各 22/22。
+文件哈希、已跟踪 Markdown 的本地链接及公开材料不含私人联系方式的检查通过。
+GitHub 写入前另核对指定登录的账号和用户 ID、仓库归属、origin 与本地作者；
+报名材料尚未提交，不将此前其他项目的两次驳回写成本项目的审核经历。
