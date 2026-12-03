@@ -1,0 +1,9 @@
+{
+  "repository": "skyfielders/python-skyfield",
+  "commit": "31a6ed7584cd09b6e48e07546a4b5921e1cd5bb4",
+  "path": "skyfield/tests/data/de430-2015-03-02.bsp",
+  "url": "https://raw.githubusercontent.com/skyfielders/python-skyfield/31a6ed7584cd09b6e48e07546a4b5921e1cd5bb4/skyfield/tests/data/de430-2015-03-02.bsp",
+  "sha256": "1cf9db35f974915b4d78984339631c24aee8ca29a863c9d7f0d59f34ae869684",
+  "bytes": 9376,
+  "note": "real JPL DE430 excerpt distributed as a Skyfield test kernel; downloaded only for development validation"
+}

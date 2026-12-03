@@ -239,6 +239,16 @@ test "truncated prefixes never read beyond input" {
 }
 
 ///|
+test "unused trailing record padding is optional but used words are required" {
+  let data = @fixture.little()
+  let used = (i32(data, 84, false) - 1) * 8
+  let trimmed = Bytes::makei(used, fn(i) { data[i] })
+  let kernel = Kernel::parse(trimmed)
+  assert_eq(kernel.state(399, 0, 0.0), Kernel::parse(data).state(399, 0, 0.0))
+  assert_true(refuses(Bytes::makei(used - 8, fn(i) { data[i] })))
+}
+
+///|
 test "summary cycle previous count and endpoints validated" {
   let data = @fixture.little()
   let first = i32(data, 76, false)

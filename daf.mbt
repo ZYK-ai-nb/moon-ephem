@@ -21,9 +21,9 @@ pub fn Kernel::parse(
   }
   available(input, 0, 1024)
   require(
-    input.length() % 1024 == 0,
+    input.length() % 8 == 0,
     0,
-    "DAF file must contain complete 1024-byte records",
+    "DAF file must contain complete 8-byte words",
   )
   let data = input
   if ascii(data, 0, 8) != "DAF/SPK" {
@@ -68,9 +68,10 @@ pub fn Kernel::parse(
   let occupied : Map[Int32, Bool] = Map([])
   let mut record = first
   let mut previous = 0
+  let logical_records = (data.length() - 1) / 1024 + 1
   while record != 0 {
     require(
-      record >= 2 && record < data.length() / 1024,
+      record >= 2 && record < logical_records,
       76,
       "summary or name record outside input",
     )
@@ -92,14 +93,10 @@ pub fn Kernel::parse(
     visited[record] = true
     metadata.push(record)
     let offset = (record - 1) * 1024
-    let next = bounded_integer(
-      f64(data, offset, big),
-      data.length() / 1024,
-      offset,
-    )
+    let next = bounded_integer(f64(data, offset, big), logical_records, offset)
     let prev = bounded_integer(
       f64(data, offset + 8, big),
-      data.length() / 1024,
+      logical_records,
       offset + 8,
     )
     require(
