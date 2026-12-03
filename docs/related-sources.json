@@ -1,0 +1,24 @@
+[
+  {
+    "repo": "Juwan-Hwang/moonerfa",
+    "commit": "3addf0abe4aae5c962604901cd4d07525d6c32bd",
+    "description": "Pure MoonBit port of ERFA (Essential Routines for Fundamental Astronomy), verified against the official t_erfa_c tests",
+    "keyword_lines": [
+      "the time-scale, calendar, precession–nutation, astrometry and ephemeris routines"
+    ]
+  },
+  {
+    "repo": "jiujitong/moonbit-skycal",
+    "commit": "420dcd8db7f13f36af7481e92fe01a3eac4a5cf5",
+    "description": null,
+    "keyword_lines": [
+      "- High-precision (arcsecond) ephemerides (VSOP87-class) — planetary positions here use JPL mean orbital elements (~0.5° accuracy, valid 1800-2050)"
+    ]
+  },
+  {
+    "repo": "cosettese/MoonAstroFITS",
+    "commit": "b84398fe6e5238a264536ccf04e5e021b69645c7",
+    "description": null,
+    "keyword_lines": []
+  }
+]

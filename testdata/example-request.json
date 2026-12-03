@@ -1,0 +1,7 @@
+{
+  "queries": [
+    {"target": 399, "observer": 0, "tdb": 0},
+    {"target": 499, "observer": 0, "tdb": 0},
+    {"target": 801, "observer": 800, "tdb": 0}
+  ]
+}

@@ -1,0 +1,49 @@
+name: MoonEphem verification
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install MoonBit stable
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - name: Record toolchain and project identity
+        run: |
+          moon version --all
+          python scripts/check_identity.py
+      - name: Core checks on all backends
+        run: |
+          moon check --target all --deny-warn
+          moon build --target all --deny-warn
+          moon test --target all --deny-warn
+          moon fmt --check
+          moon info
+          git diff --exit-code -- '*.mbti'
+      - name: Independent CSPICE and jplephem oracles
+        run: |
+          python -m pip install -r scripts/dev-requirements.txt
+          python scripts/generate_fixtures.py --check
+          python scripts/check_real_kernel.py --native
+      - name: Actual CLI and portable examples
+        run: |
+          python scripts/check_cli.py
+          python scripts/check_readme.py
+          moon run cmd/demo --target js
+          moon run cmd/demo --target wasm
+          moon run cmd/demo --target wasm-gc
+          moon run cmd/demo --target native
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verification-logs
+          path: work/validation/
