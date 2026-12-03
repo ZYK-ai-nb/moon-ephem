@@ -44,12 +44,16 @@
 
 ## 平台与后续确认
 
-本机没有报告 Native 测试通过。[公开提交 0dd5182 的 CI](https://github.com/ZYK-ai-nb/moon-ephem/actions/runs/47063546602)
+本机没有报告 Native 测试通过。[公开提交 7929182 的 CI](https://github.com/ZYK-ai-nb/moon-ephem/actions/runs/47146256390)
 已全部通过：moonc `v1.0.0-rc1+3c0520448`、moon `0.1.20261126` 下，Wasm、
 Wasm-GC、JS、Linux Native 各 22/22；真实数据的 994 组状态也在四个隔离消费者中
 通过，人工数据重建、CLI、README 消费者和四个示例运行均成功。消费者没有运行时
 文件读取或 C/Python 依赖，所用真实字节与预期状态在开发时准备后嵌入消费者，再
 运行 MoonBit 后端。本机与云端的 Native 证据分开记录。
+
+真实文件入口已单独拆出标准库下载器 `scripts/fetch_kernel.py`，用户运行真实例子不需要
+安装 CSPICE 或 NumPy。GitHub 普通 HTTPS 同步曾遇连接重置，后续通过指定账号的 Git
+API 校验原始 tree/commit SHA 完全一致后同步，未改写原作者、时间或开发历史。
 
 无使用方接入与性能基准证据，不声称强于现有天文工具。原始日志位于忽略的
 `work/validation/`；来源与许可见 [provenance](provenance.md)。
