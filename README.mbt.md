@@ -67,6 +67,16 @@ but the NASA/JPL hosts were unreachable; no full-DE421 result is claimed.
 With Node.js installed:
 
 ```sh
+python scripts/fetch_kernel.py
+node scripts/query.mjs work/kernels/de430-2015-03-02.bsp testdata/real-example-request.json work/real-state.json
+```
+
+The fetcher needs only Python's standard library, verifies the pinned hash and
+does not evaluate the orbit. The real example requests Earth, Moon relative to
+Earth and Mars barycentre states at a covered TDB epoch; CSPICE/NumPy are not
+needed to run it. For the explicit synthetic fixture instead:
+
+```sh
 node scripts/query.mjs testdata/synthetic-le.bsp testdata/example-request.json work/result.json
 ```
 

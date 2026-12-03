@@ -7,9 +7,16 @@ MoonBit 标准库，支持 Wasm、Wasm-GC、JS、Native。使用 CSPICE 独立�
 并用真实 JPL DE430 摘录做文件与跨后端对照。源码、验证和边界见 [使用说明](README.mbt.md)。
 
 ```sh
-moon test --target js --deny-warn
-moon run cmd/demo --target wasm
+python scripts/fetch_kernel.py
+node scripts/query.mjs work/kernels/de430-2015-03-02.bsp testdata/real-example-request.json work/real-state.json
 ```
+
+这个示例直接读取真实 DE430 摘录，计算地球相对太阳系质心、月球相对地球、火星
+质心相对太阳系质心的几何状态。获取脚本只用 Python 标准库，运行求值不需要
+CSPICE、NumPy 或 Python；完整独立验证的开发依赖另见使用说明。
+
+无网络时可运行 `moon run cmd/demo --target wasm`，该演示明确使用人工 CSPICE
+测试内核；`moon test --target js --deny-warn` 可运行本地回归。
 
 - [十二月申报书](docs/申报书.md)
 - [标准、移植范围与来源](docs/provenance.md)

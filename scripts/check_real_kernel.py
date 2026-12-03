@@ -5,7 +5,7 @@ not the synthetic fixture and is never replaced by a self-generated fallback.
 Python/CSPICE are test dependencies, not MoonBit runtime dependencies.
 """
 from pathlib import Path
-import argparse, hashlib, json, os, shutil, subprocess, tempfile, urllib.request
+import argparse, json, shutil, subprocess, tempfile
 import numpy as np
 import spiceypy as spice
 from jplephem.spk import SPK
@@ -13,15 +13,7 @@ from jplephem.spk import SPK
 ROOT=Path(__file__).resolve().parents[1]
 
 
-def fetch():
-    source=json.loads((ROOT/'testdata/real-excerpt-source.json').read_text())
-    directory=ROOT/'work/kernels';directory.mkdir(parents=True,exist_ok=True)
-    path=directory/Path(source['path']).name
-    if not path.exists() or hashlib.sha256(path.read_bytes()).hexdigest()!=source['sha256']:
-        data=urllib.request.urlopen(source['url'],timeout=60).read()
-        assert hashlib.sha256(data).hexdigest()==source['sha256'],'download hash mismatch'
-        path.write_bytes(data)
-    return path,source
+from fetch_kernel import fetch
 
 
 def expected_cases(path):
