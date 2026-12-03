@@ -1,0 +1,67 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "ZYK-ai-nb/moon-ephem"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+
+// Errors
+#derive(@debug.Debug)
+pub(all) suberror EphemError {
+  Malformed(Int32, String)
+  Unsupported(String)
+  OutOfRange(Double)
+  NoSegment(Int32)
+  FrameMismatch(Int32)
+  CenterCycle(Int32)
+  LimitExceeded(String)
+  InvalidTime
+}
+pub fn EphemError::to_repr(Self) -> @debug.Repr
+
+// Types and methods
+type Kernel
+pub fn Kernel::parse(Bytes, limits? : Limits) -> Self raise EphemError
+pub fn Kernel::segment_state(Self, Int32, Double) -> State raise EphemError
+pub fn Kernel::segments(Self) -> Array[SegmentInfo]
+pub fn Kernel::state(Self, Int32, Int32, Double, frame? : Int32) -> State raise EphemError
+
+#derive(@debug.Debug)
+pub(all) struct Limits {
+  max_bytes : Int32
+  max_segments : Int32
+  max_records : Int32
+  max_degree : Int32
+  max_chain : Int32
+}
+pub fn Limits::default() -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SegmentInfo {
+  name : String
+  start_tdb : Double
+  end_tdb : Double
+  target : Int32
+  center : Int32
+  frame : Int32
+  data_type : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct State {
+  position : Vec3
+  velocity : Vec3
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Vec3 {
+  x : Double
+  y : Double
+  z : Double
+}
+
+// Type aliases
+
+// Traits

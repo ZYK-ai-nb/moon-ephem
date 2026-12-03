@@ -1,0 +1,12 @@
+import {
+  "ZYK-ai-nb/moon-ephem" @ephem,
+  "moonbitlang/core/json",
+}
+
+pkgtype(kind: "foreign_library")
+
+supported_targets = "js"
+
+options(
+  link: { "js": { "exports": [ "run" ], "format": "cjs" } },
+)

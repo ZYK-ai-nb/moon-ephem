@@ -1,0 +1,7 @@
+import {
+  "moonbitlang/core/debug",
+}
+
+import {
+  "ZYK-ai-nb/moon-ephem/testdata" @fixture,
+} for "wbtest"

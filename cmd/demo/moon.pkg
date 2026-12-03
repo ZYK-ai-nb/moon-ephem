@@ -1,0 +1,6 @@
+import {
+  "ZYK-ai-nb/moon-ephem" @ephem,
+  "ZYK-ai-nb/moon-ephem/testdata" @fixture,
+}
+
+pkgtype(kind: "executable")

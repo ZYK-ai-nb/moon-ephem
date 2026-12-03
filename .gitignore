@@ -1,0 +1,6 @@
+_build/
+.mooncakes/
+work/
+deliverables/
+__pycache__/
+*.pyc

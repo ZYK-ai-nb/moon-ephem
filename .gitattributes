@@ -1,0 +1,7 @@
+* text=auto
+*.mbt text eol=lf
+*.mbti text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.py text eol=lf
+*.bsp binary

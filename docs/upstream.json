@@ -1,0 +1,18 @@
+{
+  "repository": "brandon-rhodes/python-jplephem",
+  "commit": "810ff57244f82bb55624aa201b4a9706419c4800",
+  "files": [
+    {
+      "path": "jplephem/daf.py",
+      "sha256": "08df1560fa1199c57c41e6b058cf617cabe7a3c039af5db988e5432686a559da"
+    },
+    {
+      "path": "jplephem/spk.py",
+      "sha256": "224d31fa12817de2bd1f1e38b30bc289c0a72677844bc554bb7101b206783357"
+    },
+    {
+      "path": "LICENSE.txt",
+      "sha256": "31bbf940baa5da362ef4e16ccda663cf09a096673b9eac30413f899c1055981d"
+    }
+  ]
+}

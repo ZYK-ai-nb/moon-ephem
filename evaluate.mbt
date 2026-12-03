@@ -1,0 +1,225 @@
+///|
+/// Scalar Clenshaw evaluation and derivative adapted from jplephem.spk.Segment.
+fn Kernel::chebyshev(
+  self : Kernel,
+  first : Int32,
+  count : Int32,
+  x : Double,
+) -> (Double, Double) raise EphemError {
+  let mut b1 = 0.0
+  let mut b2 = 0.0
+  let mut d1 = 0.0
+  let mut d2 = 0.0
+  for k = count - 1; k >= 1; k = k - 1 {
+    let c = word(self.data, first + k, self.big_endian)
+    require(finite(c), (first + k - 1) * 8, "non-finite coefficient")
+    let b = c + (2.0 * x * b1 - b2)
+    let d = 2.0 * b1 + (2.0 * x * d1 - d2)
+    b2 = b1
+    b1 = b
+    d2 = d1
+    d1 = d
+  }
+  let c0 = word(self.data, first, self.big_endian)
+  require(finite(c0), (first - 1) * 8, "non-finite coefficient")
+  let value = c0 + (x * b1 - b2)
+  let derivative = b1 + x * d1 - d2
+  require(
+    finite(value) && finite(derivative),
+    (first - 1) * 8,
+    "polynomial overflow",
+  )
+  (value, derivative)
+}
+
+///|
+/// Geometric position in km and velocity in km/s at TDB seconds past J2000.
+pub fn Kernel::segment_state(
+  self : Kernel,
+  index : Int32,
+  tdb : Double,
+) -> State raise EphemError {
+  if !finite(tdb) {
+    raise InvalidTime
+  }
+  require(
+    index >= 0 && index < self.segments.length(),
+    0,
+    "segment index out of range",
+  )
+  let segment = self.segments[index]
+  if tdb < segment.info.start_tdb || tdb > segment.info.end_tdb {
+    raise OutOfRange(tdb)
+  }
+  guard segment.layout is Some(layout) else {
+    raise Unsupported("SPK data type \{segment.info.data_type}")
+  }
+  let mut record = ((tdb - layout.initial) / layout.interval).to_int()
+  if record == layout.record_count {
+    record = record - 1
+  }
+  require(
+    record >= 0 && record < layout.record_count,
+    0,
+    "invalid selected record",
+  )
+  let first = segment.start + record * layout.record_size
+  let midpoint = word(self.data, first, self.big_endian)
+  let radius = word(self.data, first + 1, self.big_endian)
+  require(
+    finite(midpoint) && finite(radius) && radius > 0.0,
+    (first - 1) * 8,
+    "invalid record midpoint/radius",
+  )
+  let expected_midpoint = layout.initial +
+    (record.to_double() + 0.5) * layout.interval
+  let tolerance = 1.0e-12 * (expected_midpoint.abs() + layout.interval + 1.0)
+  require(
+    (midpoint - expected_midpoint).abs() <= tolerance &&
+    (2.0 * radius - layout.interval).abs() <= 1.0e-12 * layout.interval,
+    (first - 1) * 8,
+    "record midpoint/radius disagrees with directory",
+  )
+  let x = (tdb - midpoint) / radius
+  require(
+    finite(x) && x.abs() <= 1.0 + 1.0e-12,
+    (first - 1) * 8,
+    "time outside selected record",
+  )
+  let values : Array[Double] = []
+  let derivatives : Array[Double] = []
+  let components = if segment.info.data_type == 2 { 3 } else { 6 }
+  for i in 0..<components {
+    let (value, derivative) = self.chebyshev(
+      first + 2 + i * layout.coefficient_count,
+      layout.coefficient_count,
+      x,
+    )
+    values.push(value)
+    derivatives.push(derivative / radius)
+  }
+  let position = { x: values[0], y: values[1], z: values[2], }
+  let velocity = if components == 3 {
+    { x: derivatives[0], y: derivatives[1], z: derivatives[2], }
+  } else {
+    { x: values[3], y: values[4], z: values[5], }
+  }
+  require(
+    finite(velocity.x) && finite(velocity.y) && finite(velocity.z),
+    (first - 1) * 8,
+    "velocity overflow",
+  )
+  { position, velocity, }
+}
+
+///|
+fn Kernel::select_segment(
+  self : Kernel,
+  target : Int32,
+  tdb : Double,
+) -> Int32? {
+  for i = self.segments.length() - 1; i >= 0; i = i - 1 {
+    let info = self.segments[i].info
+    if info.target == target && tdb >= info.start_tdb && tdb <= info.end_tdb {
+      return Some(i)
+    }
+  }
+  None
+}
+
+///|
+fn Kernel::path(self : Kernel, target : Int32, tdb : Double) -> Path {
+  let nodes = [target]
+  let edges : Array[Int32] = []
+  let visited : Map[Int32, Bool] = Map([(target, true)])
+  let mut body = target
+  let mut cycle = None
+  let mut limited = false
+  while true {
+    guard self.select_segment(body, tdb) is Some(index) else { break }
+    if edges.length() >= self.limits.max_chain {
+      limited = true
+      break
+    }
+    let info = self.segments[index].info
+    if visited.contains(info.center) {
+      cycle = Some(info.center)
+      break
+    }
+    visited[info.center] = true
+    body = info.center
+    edges.push(index)
+    nodes.push(body)
+  }
+  { nodes, edges, cycle, limited, }
+}
+
+///|
+fn Kernel::accumulate(
+  self : Kernel,
+  path : Path,
+  count : Int32,
+  tdb : Double,
+  frame : Int32,
+) -> State raise EphemError {
+  let mut state = zero_state()
+  for i in 0..<count {
+    let index = path.edges[i]
+    if self.segments[index].info.frame != frame {
+      raise FrameMismatch(self.segments[index].info.frame)
+    }
+    state = add_state(state, self.segment_state(index, tdb), 1.0)
+  }
+  state
+}
+
+///|
+/// Highest-priority covering segment wins. No aberration or frame transformation.
+pub fn Kernel::state(
+  self : Kernel,
+  target : Int32,
+  observer : Int32,
+  tdb : Double,
+  frame~ : Int32 = 1,
+) -> State raise EphemError {
+  if !finite(tdb) {
+    raise InvalidTime
+  }
+  if target == observer {
+    return zero_state()
+  }
+  let target_path = self.path(target, tdb)
+  let observer_path = self.path(observer, tdb)
+  for i in 0..<target_path.nodes.length() {
+    for j in 0..<observer_path.nodes.length() {
+      if target_path.nodes[i] == observer_path.nodes[j] {
+        let result = add_state(
+          self.accumulate(target_path, i, tdb, frame),
+          self.accumulate(observer_path, j, tdb, frame),
+          -1.0,
+        )
+        require(
+          finite(result.position.x) &&
+          finite(result.position.y) &&
+          finite(result.position.z) &&
+          finite(result.velocity.x) &&
+          finite(result.velocity.y) &&
+          finite(result.velocity.z),
+          0,
+          "center chain overflow",
+        )
+        return result
+      }
+    }
+  }
+  if target_path.limited || observer_path.limited {
+    raise LimitExceeded("center chain depth")
+  }
+  if target_path.cycle is Some(body) {
+    raise CenterCycle(body)
+  }
+  if observer_path.cycle is Some(body) {
+    raise CenterCycle(body)
+  }
+  raise NoSegment(target)
+}
