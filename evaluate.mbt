@@ -293,14 +293,56 @@ fn Kernel::common_paths(
 ) -> (Path, Int32, Path, Int32) raise EphemError {
   let target_path = self.path(target, tdb)
   let observer_path = self.path(observer, tdb)
+  let (i, j) = required_center(target_path, observer_path)
+  (target_path, i, observer_path, j)
+}
+
+///|
+priv enum PathIntersection {
+  Joined(Int32, Int32)
+  Ambiguous(Int32)
+  Disjoint
+}
+
+///|
+/// Once two paths meet, they follow the same winning edges. If another
+/// shared node is closer to the observer, the paths entered a cycle
+/// through different nodes. Choosing one leg by query order would let
+/// state(a, b) and state(b, a) violate antisymmetry. A cycle strictly
+/// above an unambiguous join still has no bearing on the relative state.
+fn intersect_paths(left : Path, right : Path) -> PathIntersection {
   let depth : Map[Int32, Int32] = Map([])
-  for j, node in observer_path.nodes {
+  for j, node in right.nodes {
     depth[node] = j
   }
-  for i, node in target_path.nodes {
-    if depth.get(node) is Some(j) {
-      return (target_path, i, observer_path, j)
+  let mut first = None
+  for i, node in left.nodes {
+    guard depth.get(node) is Some(j) else { continue }
+    match first {
+      None => {
+        if j == 0 {
+          return Joined(i, j)
+        }
+        first = Some((i, j))
+      }
+      Some((a, b)) => if j < b { return Ambiguous(left.nodes[a]) }
     }
+  }
+  match first {
+    Some((a, b)) => Joined(a, b)
+    None => Disjoint
+  }
+}
+
+///|
+fn required_center(
+  target_path : Path,
+  observer_path : Path,
+) -> (Int32, Int32) raise EphemError {
+  match intersect_paths(target_path, observer_path) {
+    Joined(i, j) => return (i, j)
+    Ambiguous(node) => raise CenterCycle(node)
+    Disjoint => ()
   }
   if target_path.limited || observer_path.limited {
     raise LimitExceeded("center chain depth")
@@ -311,5 +353,5 @@ fn Kernel::common_paths(
   if observer_path.cycle is Some(body) {
     raise CenterCycle(body)
   }
-  raise NoSegment(target)
+  raise NoSegment(target_path.nodes[0])
 }

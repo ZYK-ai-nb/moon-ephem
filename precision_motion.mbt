@@ -321,27 +321,10 @@ pub fn Kernel::precise_motion(
   let choose = fn(body) { self.select_instant(body, epoch) }
   let left = self.path_by(target, choose)
   let right = self.path_by(observer, choose)
-  let observers : Map[Int32, Int32] = Map([])
-  for i, node in right.nodes {
-    observers[node] = i
-  }
-  for i, node in left.nodes {
-    if observers.get(node) is Some(j) {
-      let a = self.sum_motion(left, i, epoch, frame)
-      let b = self.sum_motion(right, j, epoch, frame)
-      return combine_motion(a, b, true)
-    }
-  }
-  if left.limited || right.limited {
-    raise LimitExceeded("center chain depth")
-  }
-  if left.cycle is Some(body) {
-    raise CenterCycle(body)
-  }
-  if right.cycle is Some(body) {
-    raise CenterCycle(body)
-  }
-  raise NoSegment(target)
+  let (i, j) = required_center(left, right)
+  let a = self.sum_motion(left, i, epoch, frame)
+  let b = self.sum_motion(right, j, epoch, frame)
+  combine_motion(a, b, true)
 }
 
 ///|

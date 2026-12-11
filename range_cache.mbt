@@ -341,8 +341,13 @@ fn RangeKernel::run_plan(
   defer {
     self.busy = false
   }
-  for request in plan.requests {
-    if self.cache.lookup(request, self.source.meters) is Some(bytes) {
+  // Preserve hits before the first miss can evict a later center edge.
+  // Bytes are immutable; this only pins references for the current query.
+  let cached = plan.requests.map(fn(request) {
+    self.cache.lookup(request, self.source.meters)
+  })
+  for i, request in plan.requests {
+    if cached[i] is Some(bytes) {
       plan.supply(request, bytes)
     } else {
       let bytes = self.source.fetch(request)

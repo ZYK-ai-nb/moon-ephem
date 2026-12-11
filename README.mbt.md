@@ -121,8 +121,9 @@ See [request fields](docs/requests.md), [coverage](docs/coverage.md),
   separate position and encoded velocity polynomials. Constant polynomials work.
 - Inclusive descriptor coverage, including the final record endpoint. No extrapolation.
 - Last covering segment wins within one kernel. Target/observer paths are joined
-  at a common ancestor; only necessary edges are evaluated. Cycles, unavailable
-  paths and chain limits are explicit errors.
+  at their first shared center. Distinct entrances into the same cycle return
+  `CenterCycle` in either direction. Edges above a unique join are unnecessary.
+  Unavailable paths and chain limits are explicit errors.
 - Immutable `Bytes` input; returned segment metadata arrays are independent.
   Record midpoint/radius and coefficients are checked when evaluated; parsing is
   not a promise that every unused coefficient has already been validated.

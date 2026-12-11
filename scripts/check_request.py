@@ -169,6 +169,8 @@ def check(root, work):
         (dict(GOOD, target=700), "Unsupported"),
         (dict(GOOD, target=800), "FrameMismatch"),
         (dict(GOOD, target=901), "CenterCycle"),
+        (dict(GOOD, target=901, observer=902), "CenterCycle"),
+        (dict(GOOD, target=902, observer=901), "CenterCycle"),
     ])
     output = ordered([item for bad, _ in conditions for item in (bad, GOOD)])
     for i, (bad, kind) in enumerate(conditions):

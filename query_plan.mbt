@@ -142,8 +142,7 @@ fn unreachable_reason(left : Path, right : Path) -> CoverageGap {
 }
 
 ///|
-/// Pick the first common center encountered from the target, following the
-/// scalar evaluator's tie rule even if both paths enter a cycle.
+/// Resolve the same unambiguous common center as the scalar evaluator.
 fn ActiveSegments::resolve(
   self : ActiveSegments,
   window : TimeSpan,
@@ -153,24 +152,26 @@ fn ActiveSegments::resolve(
 ) -> PlanCell raise EphemError {
   let left = self.trace(target)
   let right = self.trace(observer)
-  let right_index : Map[Int32, Int32] = Map([])
-  for j, node in right.nodes {
-    right_index[node] = j
+  let (i, j) = match intersect_paths(left, right) {
+    Joined(i, j) => (i, j)
+    Ambiguous(node) => return { window, route: None, gap: Some(Cycle(node)), }
+    Disjoint =>
+      return {
+        window,
+        route: None,
+        gap: Some(unreachable_reason(left, right)),
+      }
   }
-  for i, body in left.nodes {
-    guard right_index.get(body) is Some(j) else { continue }
-    let gap = match route_gap(self.kernel, left, i, frame) {
-      Some(reason) => Some(reason)
-      None => route_gap(self.kernel, right, j, frame)
-    }
-    let route : CenterRoute = {
-      ancestor: body,
-      target_segments: Array::makei(i, fn(k) { left.edges[k] }),
-      observer_segments: Array::makei(j, fn(k) { right.edges[k] }),
-    }
-    return { window, route: Some(route), gap, }
+  let gap = match route_gap(self.kernel, left, i, frame) {
+    Some(reason) => Some(reason)
+    None => route_gap(self.kernel, right, j, frame)
   }
-  { window, route: None, gap: Some(unreachable_reason(left, right)), }
+  let route : CenterRoute = {
+    ancestor: left.nodes[i],
+    target_segments: Array::makei(i, fn(k) { left.edges[k] }),
+    observer_segments: Array::makei(j, fn(k) { right.edges[k] }),
+  }
+  { window, route: Some(route), gap, }
 }
 
 ///|

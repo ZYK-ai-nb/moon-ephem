@@ -111,7 +111,7 @@ test "type priority, center cycles and depth limits stay visible" {
   assert_eq(kernel.segment_visibility(9).visible, [])
   assert_eq(kernel.plan(901, 0, -1.0, 1.0).locate(0.0).gap, Some(Cycle(901)))
   let cycle = kernel.plan(901, 902, -1.0, 1.0)
-  assert_eq(cycle.state(0.0), kernel.state(901, 902, 0.0))
+  assert_eq(cycle.locate(0.0).gap, Some(Cycle(901)))
   let shallow = Kernel::parse(@fixture.little(), limits=small_limits(chain=1))
   let deep = shallow.plan(399, 0, 0.0, 0.0)
   assert_eq(deep.spans()[0].gap, Some(DepthLimit))
@@ -312,4 +312,75 @@ test "joint coverage counts endpoints and reuses the same edge across legs" {
       }
     }
   }
+}
+
+///|
+fn expect_center_cycle(
+  action : () -> Unit raise EphemError,
+  node : Int32,
+) -> Unit raise {
+  let rejected = try {
+    action()
+    false
+  } catch {
+    CenterCycle(id) => id == node
+    _ => false
+  }
+  assert_true(rejected)
+}
+
+///|
+test "distinct entrances into one cycle cannot produce an order-dependent state" {
+  for input in [@fixture.little(), @fixture.big()] {
+    let kernel = Kernel::parse(input)
+    let directory = drive_directory(input)
+    let instant = TdbInstant::seconds(0.0)
+    for (a, b) in [(901, 902), (902, 901)] {
+      expect_center_cycle(
+        fn() raise EphemError { ignore(kernel.state(a, b, 0.0)) },
+        a,
+      )
+      expect_center_cycle(
+        fn() raise EphemError { ignore(kernel.precise_motion(a, b, instant)) },
+        a,
+      )
+      expect_center_cycle(
+        fn() raise EphemError { ignore(kernel.decompose(a, b, 0.0)) },
+        a,
+      )
+      expect_center_cycle(
+        fn() raise EphemError { ignore(directory.plan_state(a, b, 0.0)) },
+        a,
+      )
+      let plan = kernel.plan(a, b, -1.0, 1.0)
+      assert_eq(plan.coverage().length(), 0)
+      assert_eq(plan.gaps().spans(), [plan.horizon()])
+      assert_true(plan.sample([0.0])[0].result is Err(CenterCycle(_)))
+      assert_eq(kernel.state(a, a, 0.0), zero_state())
+      assert_eq(kernel.plan(a, a, -1.0, 1.0).state(0.0), zero_state())
+    }
+  }
+}
+
+///|
+test "a shared center before a cycle remains usable and antisymmetric" {
+  let input = @fixture.little()
+  let bytes = input.to_array()
+  let offset = (i32(input, 76, false) - 1) * 1024 + 24
+  // Direct both child segments (targets 2000 and 2001) through 901.
+  for i in [11, 12] {
+    replace_i32(bytes, offset + i * 40 + 20, 901)
+  }
+  let kernel = Kernel::parse(Bytes::from_array(bytes))
+  let forward = kernel.state(2000, 2001, 0.0)
+  let reverse = kernel.state(2001, 2000, 0.0)
+  assert_eq(add_state(forward, reverse, 1.0), zero_state())
+  let plan = kernel.plan(2000, 2001, -1.0, 1.0)
+  assert_eq(plan.state(0.0), forward)
+  assert_eq(kernel.decompose(2000, 2001, 0.0).ancestor, 901)
+  assert_eq(kernel.state(2000, 901, 0.0), kernel.segment_state(11, 0.0))
+  expect_center_cycle(
+    fn() raise EphemError { ignore(kernel.state(2000, 902, 0.0)) },
+    901,
+  )
 }

@@ -443,3 +443,55 @@ test "record checks retain global addresses and reject corruption hidden by a hu
   }
   assert_eq(reported, req.offset + 16)
 }
+
+///|
+test "a batch must not refetch a warm later window after a lower miss evicts it" {
+  let data = @fixture.little()
+  let baseline = Kernel::parse(data)
+  let (missing, length) = baseline.record_directory(0).record_bytes(0)
+  let mut restricted = false
+  let source = RangeKernel::open(
+    data.length(),
+    fn(o, n) raise EphemError {
+      require(
+        !restricted || (o == missing && n == length),
+        o,
+        "re-read of warm window",
+      )
+      data[o:o + n].to_owned()
+    },
+    policy={ block_bytes: 65536, cache_bytes: length, max_entries: 1, },
+  )
+  let last = source.segment_state(0, 30.0)
+  restricted = true
+  let results = source.states([Direct(0, -30.0), Direct(0, 30.0)])
+  assert_eq(results, [baseline.segment_state(0, -30.0), last])
+  assert_eq(source.stats().cache_hits, 1L)
+  assert_eq(source.stats().record_bytes, 2L * length.to_int64())
+  assert_eq(source.stats().cached_records, 1)
+  assert_eq(source.stats().evictions, 1L)
+}
+
+///|
+test "a center-chain query must not refetch the previously cached parent" {
+  let data = @fixture.big()
+  let baseline = Kernel::parse(data)
+  let (missing, length) = baseline.record_directory(2).record_bytes(1)
+  let mut restricted = false
+  let source = RangeKernel::open(
+    data.length(),
+    fn(o, n) raise EphemError {
+      require(
+        !restricted || (o == missing && n == length),
+        o,
+        "re-read of warm center",
+      )
+      data[o:o + n].to_owned()
+    },
+    policy={ block_bytes: 65536, cache_bytes: 512, max_entries: 1, },
+  )
+  ignore(source.segment_state(1, 0.0))
+  restricted = true
+  assert_eq(source.state(399, 0, 0.0), baseline.state(399, 0, 0.0))
+  assert_eq(source.stats().cache_hits, 1L)
+}

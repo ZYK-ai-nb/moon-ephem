@@ -302,11 +302,9 @@ fn RangeKernel::serve_window(
   self : RangeKernel,
   batch : RangeBatch,
   group : BatchWindow,
+  cached : Array[Bytes?],
 ) -> Unit raise EphemError {
   let counters = self.source.meters
-  let cached = group.records.map(fn(record) {
-    self.cache.lookup(record.users[0].request, counters)
-  })
   let blocks : Array[Bytes] = []
   let mut start = 0
   while start < group.records.length() {
@@ -352,8 +350,18 @@ pub fn RangeKernel::states(
     self.busy = false
   }
   let batch = self.directory.plan_queries(queries, budget~)
-  for group in batch.groups {
-    self.serve_window(batch, group)
+  // A miss in an early window may evict a hit in a later window. Pin
+  // existing immutable payloads before fetching, then release each window
+  // as soon as its values have been staged. The plan already deduplicated
+  // records, so each hit is pinned at most once.
+  let cached = batch.groups.map(fn(group) {
+    group.records.map(fn(record) {
+      self.cache.lookup(record.users[0].request, self.source.meters)
+    })
+  })
+  for i, group in batch.groups {
+    self.serve_window(batch, group, cached[i])
+    cached[i] = []
   }
   batch.finish()
 }
