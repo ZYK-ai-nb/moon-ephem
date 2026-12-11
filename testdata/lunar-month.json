@@ -1,0 +1,13 @@
+{
+  "queries": [
+    {"op":"catalog"},
+    {"op":"comments"},
+    {"op":"decompose","target":301,"observer":399,"tdb":0},
+    {"op":"motion","target":301,"observer":399,"tdb":0,"residual":1e-9},
+    {"op":"sightline","target":301,"observer":399,"tdb":0},
+    {"op":"pair","first":301,"second":10,"observer":399,"tdb":0},
+    {"op":"plan","target":301,"observer":399,"start_tdb":0,"end_tdb":2678400},
+    {"op":"grid","target":301,"observer":399,"tdb":0,"step":86400,"count":32},
+    {"op":"events","target":301,"observer":399,"condition":"radial_speed","level":0,"start_tdb":0,"end_tdb":2678400,"step":21600,"tolerance":0.001}
+  ]
+}

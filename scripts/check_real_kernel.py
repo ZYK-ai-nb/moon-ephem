@@ -5,7 +5,7 @@ not the synthetic fixture and is never replaced by a self-generated fallback.
 Python/CSPICE are test dependencies, not MoonBit runtime dependencies.
 """
 from pathlib import Path
-import argparse, json, shutil, subprocess, tempfile
+import argparse, json, re, shutil, subprocess, tempfile
 import numpy as np
 import spiceypy as spice
 from jplephem.spk import SPK
@@ -77,7 +77,8 @@ def consumers(path,rows,logs,backends):
     shutil.copytree(ROOT,library,ignore=shutil.ignore_patterns('work','deliverables','.git','_build','.mooncakes','__pycache__'))
     consumer=workspace/'consumer';consumer.mkdir()
     (workspace/'moon.work').write_text('members = ["library", "consumer"]\n',encoding='utf-8')
-    (consumer/'moon.mod').write_text('name = "test/moonephem-real-consumer"\nimport { "ZYK-ai-nb/moon-ephem@0.1.0" }\n',encoding='utf-8')
+    version = re.search(r'^version\s*=\s*"([^"]+)"', (ROOT/'moon.mod').read_text(encoding='utf-8'), re.M)[1]
+    (consumer/'moon.mod').write_text(f'name = "test/moonephem-real-consumer"\nimport {{ "ZYK-ai-nb/moon-ephem@{version}" }}\n',encoding='utf-8')
     (consumer/'moon.pkg').write_text('import { "ZYK-ai-nb/moon-ephem" @ephem } for "test"\n',encoding='utf-8')
     blob=''.join('\\x%02x'%b for b in path.read_bytes())
     def literal(value):

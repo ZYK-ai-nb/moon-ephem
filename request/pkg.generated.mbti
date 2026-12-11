@@ -1,0 +1,19 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "ZYK-ai-nb/moon-ephem/request"
+
+import {
+  "ZYK-ai-nb/moon-ephem",
+}
+
+// Values
+pub fn query(@moon-ephem.Kernel, String) -> String
+
+pub fn run(Bytes, String) -> String
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

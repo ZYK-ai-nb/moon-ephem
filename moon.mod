@@ -1,6 +1,6 @@
 name = "ZYK-ai-nb/moon-ephem"
 
-version = "0.1.0"
+version = "0.2.0"
 
 readme = "README.mbt.md"
 
@@ -10,6 +10,6 @@ license = "MIT"
 
 keywords = [ "astronomy", "spk", "ephemeris", "wasm", "jplephem" ]
 
-description = "Portable SPK type 2/3 geometric states, adapted from jplephem"
+description = "SPK type 2/3 states, range reads and coverage planning for Wasm, adapted from jplephem"
 
 preferred_target = "wasm"

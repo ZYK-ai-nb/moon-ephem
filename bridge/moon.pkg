@@ -1,0 +1,7 @@
+import {
+  "ZYK-ai-nb/moon-ephem" @ephem,
+}
+
+pkgtype(kind: "foreign_library")
+
+supported_targets = "wasm"

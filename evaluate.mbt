@@ -2,28 +2,33 @@
 /// Scalar Clenshaw evaluation and derivative adapted from jplephem.spk.Segment.
 fn Kernel::chebyshev(
   self : Kernel,
+  data : Bytes,
+  base_word : Int32,
   first : Int32,
   count : Int32,
   x : Double,
+  differentiate : Bool,
 ) -> (Double, Double) raise EphemError {
   let mut b1 = 0.0
   let mut b2 = 0.0
   let mut d1 = 0.0
   let mut d2 = 0.0
   for k = count - 1; k >= 1; k = k - 1 {
-    let c = word(self.data, first + k, self.big_endian)
+    let c = word(data, first + k - base_word, self.big_endian)
     require(finite(c), (first + k - 1) * 8, "non-finite coefficient")
     let b = c + (2.0 * x * b1 - b2)
-    let d = 2.0 * b1 + (2.0 * x * d1 - d2)
+    if differentiate {
+      let d = 2.0 * b1 + (2.0 * x * d1 - d2)
+      d2 = d1
+      d1 = d
+    }
     b2 = b1
     b1 = b
-    d2 = d1
-    d1 = d
   }
-  let c0 = word(self.data, first, self.big_endian)
+  let c0 = word(data, first - base_word, self.big_endian)
   require(finite(c0), (first - 1) * 8, "non-finite coefficient")
   let value = c0 + (x * b1 - b2)
-  let derivative = b1 + x * d1 - d2
+  let derivative = if differentiate { b1 + x * d1 - d2 } else { 0.0 }
   require(
     finite(value) && finite(derivative),
     (first - 1) * 8,
@@ -39,6 +44,16 @@ pub fn Kernel::segment_state(
   index : Int32,
   tdb : Double,
 ) -> State raise EphemError {
+  let record = self.record_number(index, tdb)
+  self.evaluate_record(index, record, tdb, self.data, 0)
+}
+
+///|
+fn Kernel::record_number(
+  self : Kernel,
+  index : Int32,
+  tdb : Double,
+) -> Int32 raise EphemError {
   if !finite(tdb) {
     raise InvalidTime
   }
@@ -54,9 +69,60 @@ pub fn Kernel::segment_state(
   guard segment.layout is Some(layout) else {
     raise Unsupported("SPK data type \{segment.info.data_type}")
   }
-  let mut record = ((tdb - layout.initial) / layout.interval).to_int()
-  if record == layout.record_count {
-    record = record - 1
+  precise_record_index(layout, TdbInstant::seconds(tdb))
+}
+
+///|
+/// An absolute epoch can dwarf the record length. Bound the error both by
+/// roundoff in the addition and by the interval that this record represents.
+fn validate_record_time(
+  layout : Layout,
+  record : Int32,
+  midpoint : Double,
+  radius : Double,
+  offset : Int32,
+) -> Unit raise EphemError {
+  require(
+    finite(midpoint) && finite(radius) && radius > 0.0,
+    offset,
+    "invalid record midpoint/radius",
+  )
+  let elapsed = (record.to_double() + 0.5) * layout.interval
+  let expected = layout.initial + elapsed
+  let scale = if layout.initial.abs() > elapsed {
+    layout.initial.abs()
+  } else {
+    elapsed
+  }
+  let allowance = 8.881784197001252e-16 * scale + 1.0e-12 * layout.interval
+  let tolerance = if allowance < layout.interval * 0.125 {
+    allowance
+  } else {
+    layout.interval * 0.125
+  }
+  require(
+    finite(expected) &&
+    (midpoint - expected).abs() <= tolerance &&
+    (2.0 * radius - layout.interval).abs() <= 1.0e-12 * layout.interval,
+    offset,
+    "record midpoint/radius disagrees with directory",
+  )
+}
+
+///|
+/// Both readers retain global DAF word addresses for diagnostics. The range
+/// reader supplies just one record, and skips base_word words before byte zero.
+fn Kernel::evaluate_record(
+  self : Kernel,
+  index : Int32,
+  record : Int32,
+  tdb : Double,
+  data : Bytes,
+  base_word : Int32,
+) -> State raise EphemError {
+  let segment = self.segments[index]
+  guard segment.layout is Some(layout) else {
+    raise Unsupported("SPK data type \{segment.info.data_type}")
   }
   require(
     record >= 0 && record < layout.record_count,
@@ -64,22 +130,9 @@ pub fn Kernel::segment_state(
     "invalid selected record",
   )
   let first = segment.start + record * layout.record_size
-  let midpoint = word(self.data, first, self.big_endian)
-  let radius = word(self.data, first + 1, self.big_endian)
-  require(
-    finite(midpoint) && finite(radius) && radius > 0.0,
-    (first - 1) * 8,
-    "invalid record midpoint/radius",
-  )
-  let expected_midpoint = layout.initial +
-    (record.to_double() + 0.5) * layout.interval
-  let tolerance = 1.0e-12 * (expected_midpoint.abs() + layout.interval + 1.0)
-  require(
-    (midpoint - expected_midpoint).abs() <= tolerance &&
-    (2.0 * radius - layout.interval).abs() <= 1.0e-12 * layout.interval,
-    (first - 1) * 8,
-    "record midpoint/radius disagrees with directory",
-  )
+  let midpoint = word(data, first - base_word, self.big_endian)
+  let radius = word(data, first + 1 - base_word, self.big_endian)
+  validate_record_time(layout, record, midpoint, radius, (first - 1) * 8)
   let x = (tdb - midpoint) / radius
   require(
     finite(x) && x.abs() <= 1.0 + 1.0e-12,
@@ -91,12 +144,17 @@ pub fn Kernel::segment_state(
   let components = if segment.info.data_type == 2 { 3 } else { 6 }
   for i in 0..<components {
     let (value, derivative) = self.chebyshev(
+      data,
+      base_word,
       first + 2 + i * layout.coefficient_count,
       layout.coefficient_count,
       x,
+      components == 3,
     )
     values.push(value)
-    derivatives.push(derivative / radius)
+    if components == 3 {
+      derivatives.push(derivative / radius)
+    }
   }
   let position = { x: values[0], y: values[1], z: values[2], }
   let velocity = if components == 3 {
@@ -129,6 +187,15 @@ fn Kernel::select_segment(
 
 ///|
 fn Kernel::path(self : Kernel, target : Int32, tdb : Double) -> Path {
+  self.path_by(target, fn(body) { self.select_segment(body, tdb) })
+}
+
+///|
+fn Kernel::path_by(
+  self : Kernel,
+  target : Int32,
+  choose : (Int32) -> Int32?,
+) -> Path {
   let nodes = [target]
   let edges : Array[Int32] = []
   let visited : Map[Int32, Bool] = Map([(target, true)])
@@ -136,7 +203,7 @@ fn Kernel::path(self : Kernel, target : Int32, tdb : Double) -> Path {
   let mut cycle = None
   let mut limited = false
   while true {
-    guard self.select_segment(body, tdb) is Some(index) else { break }
+    guard choose(body) is Some(index) else { break }
     if edges.length() >= self.limits.max_chain {
       limited = true
       break
@@ -161,6 +228,7 @@ fn Kernel::accumulate(
   count : Int32,
   tdb : Double,
   frame : Int32,
+  terms? : Array[StateTerm],
 ) -> State raise EphemError {
   let mut state = zero_state()
   for i in 0..<count {
@@ -168,7 +236,12 @@ fn Kernel::accumulate(
     if self.segments[index].info.frame != frame {
       raise FrameMismatch(self.segments[index].info.frame)
     }
-    state = add_state(state, self.segment_state(index, tdb), 1.0)
+    let contribution = self.segment_state(index, tdb)
+    state = add_state(state, contribution, 1.0)
+    if terms is Some(out) {
+      let used = self.locate_record(index, TdbInstant::seconds(tdb))
+      out.push({ location: used, state: contribution, })
+    }
   }
   state
 }
@@ -188,28 +261,45 @@ pub fn Kernel::state(
   if target == observer {
     return zero_state()
   }
+  let (left, i, right, j) = self.common_paths(target, observer, tdb)
+  checked_difference(
+    self.accumulate(left, i, tdb, frame),
+    self.accumulate(right, j, tdb, frame),
+  )
+}
+
+///|
+fn checked_difference(left : State, right : State) -> State raise EphemError {
+  let result = add_state(left, right, -1.0)
+  require(
+    finite(result.position.x) &&
+    finite(result.position.y) &&
+    finite(result.position.z) &&
+    finite(result.velocity.x) &&
+    finite(result.velocity.y) &&
+    finite(result.velocity.z),
+    0,
+    "center chain overflow",
+  )
+  result
+}
+
+///|
+fn Kernel::common_paths(
+  self : Kernel,
+  target : Int32,
+  observer : Int32,
+  tdb : Double,
+) -> (Path, Int32, Path, Int32) raise EphemError {
   let target_path = self.path(target, tdb)
   let observer_path = self.path(observer, tdb)
-  for i in 0..<target_path.nodes.length() {
-    for j in 0..<observer_path.nodes.length() {
-      if target_path.nodes[i] == observer_path.nodes[j] {
-        let result = add_state(
-          self.accumulate(target_path, i, tdb, frame),
-          self.accumulate(observer_path, j, tdb, frame),
-          -1.0,
-        )
-        require(
-          finite(result.position.x) &&
-          finite(result.position.y) &&
-          finite(result.position.z) &&
-          finite(result.velocity.x) &&
-          finite(result.velocity.y) &&
-          finite(result.velocity.z),
-          0,
-          "center chain overflow",
-        )
-        return result
-      }
+  let depth : Map[Int32, Int32] = Map([])
+  for j, node in observer_path.nodes {
+    depth[node] = j
+  }
+  for i, node in target_path.nodes {
+    if depth.get(node) is Some(j) {
+      return (target_path, i, observer_path, j)
     }
   }
   if target_path.limited || observer_path.limited {

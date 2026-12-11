@@ -22,11 +22,177 @@ pub(all) suberror EphemError {
 pub fn EphemError::to_repr(Self) -> @debug.Repr
 
 // Types and methods
+pub struct AngularPair {
+  first : Sightline
+  second : Sightline
+  separation_rad : Double
+  separation_rate_rad_s : Double?
+  position_angle_rad : Double?
+}
+
+#derive(Eq, @debug.Debug)
+pub struct BoundaryChange {
+  before_tdb : Double
+  after_tdb : Double
+  before_value : Double
+  after_value : Double
+  route_changed : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub struct CenterRoute {
+  ancestor : Int32
+  target_segments : Array[Int32]
+  observer_segments : Array[Int32]
+}
+
+type CoefficientRecord
+pub fn CoefficientRecord::coefficients(Self, SpkComponent) -> Array[Double]?
+pub fn CoefficientRecord::component_at(Self, SpkComponent, TdbInstant) -> ComponentJet raise EphemError
+pub fn CoefficientRecord::fit(Self, SpkComponent, TdbInstant, TdbInstant, derivative? : Int32, max_degree? : Int32) -> ComponentFit raise EphemError
+pub fn CoefficientRecord::header(Self) -> RecordHeader
+pub fn CoefficientRecord::integrate(Self, SpkComponent, TdbInstant, TdbInstant) -> SplitValue raise EphemError
+pub fn CoefficientRecord::motion_at(Self, TdbInstant) -> PreciseMotion raise EphemError
+pub fn CoefficientRecord::normalize(Self, TdbInstant) -> SplitValue raise EphemError
+
+#derive(Eq, @debug.Debug)
+pub struct CommentLine {
+  number : Int32
+  offset : Int32
+  text : String
+}
+
+type ComponentFit
+pub fn ComponentFit::at(Self, TdbInstant) -> SplitValue raise EphemError
+pub fn ComponentFit::coefficients(Self) -> Array[SplitValue]
+pub fn ComponentFit::mean(Self) -> SplitValue raise EphemError
+pub fn ComponentFit::metadata(Self) -> FitInfo
+pub fn ComponentFit::omission_bound(Self, Int32) -> Double raise EphemError
+pub fn ComponentFit::reduce(Self, Double) -> ReducedFit raise EphemError
+
+#derive(Eq, @debug.Debug)
+pub struct ComponentJet {
+  value : SplitValue
+  first : SplitValue
+  second : SplitValue
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum CoverageGap {
+  Disconnected(Int32, Int32)
+  Cycle(Int32)
+  DepthLimit
+  WrongFrame(Int32, Int32)
+  UnavailableType(Int32, Int32)
+}
+
+pub struct Direction {
+  unit : Vec3
+  longitude : Double?
+  latitude : Double
+}
+
+type DirectoryReader
+pub fn DirectoryReader::finish(Self) -> RangeDirectory raise EphemError
+pub fn DirectoryReader::new(Int32, limits? : Limits) -> Self raise EphemError
+pub fn DirectoryReader::next_request(Self) -> RangeRequest? raise EphemError
+pub fn DirectoryReader::supply(Self, RangeRequest, Bytes) -> Unit raise EphemError
+
+#derive(Eq, @debug.Debug)
+pub struct EventBracket {
+  left_tdb : Double
+  right_tdb : Double
+  left_value : Double
+  right_value : Double
+  sense : EventSense
+  iterations : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum EventCondition {
+  RangeLevel(Double)
+  PlaneLevel(Vec3, Double)
+  RadialSpeedLevel(Double)
+}
+
+pub struct EventSearch {
+  brackets : Array[EventBracket]
+  boundary_changes : Array[BoundaryChange]
+  gaps : TimeWindows
+  evaluations : Int32
+  pieces : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum EventSense {
+  Increasing
+  Decreasing
+  SampledZero
+}
+
+#derive(Eq, @debug.Debug)
+pub struct FileLayout {
+  internal_name : String
+  big_endian : Bool
+  length_bytes : Int32
+  first_free_word : Int32
+  first_summary : Int32
+  last_summary : Int32
+  comment_pages : Int32
+  trailing_bytes : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub struct FitInfo {
+  record : RecordHeader
+  component : SpkComponent
+  derivative_order : Int32
+  start : TdbInstant
+  stop : TdbInstant
+  degree : Int32
+}
+
+type JointPlan
+pub fn JointPlan::at_least(Self, Int32) -> TimeWindows raise EphemError
+pub fn JointPlan::plans(Self) -> Array[QueryPlan]
+pub fn JointPlan::sample(Self, Array[Double]) -> Array[JointSample] raise EphemError
+pub fn JointPlan::sample_at(Self, Double) -> JointSample raise EphemError
+
+#derive(@debug.Debug)
+pub struct JointSample {
+  tdb : Double
+  results : Array[Result[State, EphemError]]
+  evaluated_segments : Int32
+}
+
 type Kernel
+pub fn Kernel::angular_pair(Self, Int32, Int32, Int32, Double, frame? : Int32) -> AngularPair raise EphemError
+pub fn Kernel::catalog(Self) -> Array[TargetSummary]
+pub fn Kernel::comments(Self, max_bytes? : Int32, max_lines? : Int32) -> Array[CommentLine] raise EphemError
+pub fn Kernel::decompose(Self, Int32, Int32, Double, frame? : Int32) -> StateDecomposition raise EphemError
+pub fn Kernel::effective_segments(Self, Int32, Double, Double, limits? : PlanLimits) -> Array[SegmentWindow] raise EphemError
+pub fn Kernel::file_layout(Self) -> FileLayout raise EphemError
+pub fn Kernel::locate_record(Self, Int32, TdbInstant) -> RecordLocation raise EphemError
+pub fn Kernel::motion(Self, Int32, Int32, TdbInstant, frame? : Int32) -> Motion raise EphemError
+pub fn Kernel::motion_change(Self, Int32, Int32, TdbInstant, TdbInstant, frame? : Int32) -> Motion raise EphemError
 pub fn Kernel::parse(Bytes, limits? : Limits) -> Self raise EphemError
+pub fn Kernel::plan(Self, Int32, Int32, Double, Double, frame? : Int32, limits? : PlanLimits) -> QueryPlan raise EphemError
+pub fn Kernel::plan_group(Self, Array[StateRequest], Double, Double, limits? : PlanLimits) -> JointPlan raise EphemError
+pub fn Kernel::precise_motion(Self, Int32, Int32, TdbInstant, frame? : Int32) -> PreciseMotion raise EphemError
+pub fn Kernel::precise_segment_motion(Self, Int32, TdbInstant) -> PreciseMotion raise EphemError
+pub fn Kernel::read_record(Self, Int32, Int32) -> CoefficientRecord raise EphemError
+pub fn Kernel::record_directory(Self, Int32) -> SpkDirectory raise EphemError
+pub fn Kernel::record_header(Self, Int32, Int32) -> RecordHeader raise EphemError
+pub fn Kernel::record_junction(Self, Int32, Int32) -> RecordJunction raise EphemError
+pub fn Kernel::segment_arc(Self, Int32, TdbInstant, TdbInstant, max_records? : Int32) -> SegmentArc raise EphemError
+pub fn Kernel::segment_motion(Self, Int32, TdbInstant) -> Motion raise EphemError
 pub fn Kernel::segment_state(Self, Int32, Double) -> State raise EphemError
+pub fn Kernel::segment_visibility(Self, Int32, limits? : PlanLimits) -> SegmentVisibility raise EphemError
 pub fn Kernel::segments(Self) -> Array[SegmentInfo]
 pub fn Kernel::state(Self, Int32, Int32, Double, frame? : Int32) -> State raise EphemError
+pub fn Kernel::target_coverage(Self, Int32) -> TimeWindows
+pub fn Kernel::visit_comments(Self, (CommentLine) -> Bool, max_bytes? : Int32) -> Int32 raise EphemError
+pub fn Kernel::visit_records(Self, Int32, TdbInstant, TdbInstant, (RecordSlice) -> Bool, max_records? : Int32) -> Int32 raise EphemError
 
 #derive(@debug.Debug)
 pub(all) struct Limits {
@@ -39,6 +205,241 @@ pub(all) struct Limits {
 pub fn Limits::default() -> Self
 
 #derive(Eq, @debug.Debug)
+pub(all) struct MissingRange {
+  offset : Int32
+  length : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub struct Motion {
+  position : Vec3
+  velocity : Vec3
+  acceleration : Vec3
+}
+pub fn Motion::state(Self) -> State
+
+#derive(@debug.Debug)
+pub(all) struct PlanLimits {
+  max_descriptors : Int32
+  max_spans : Int32
+  max_edge_visits : Int32
+  max_samples : Int32
+}
+pub fn PlanLimits::default() -> Self
+
+#derive(Eq, @debug.Debug)
+pub struct PlanSpan {
+  window : TimeSpan
+  route : CenterRoute?
+  gap : CoverageGap?
+}
+
+#derive(@debug.Debug)
+pub struct PlannedSample {
+  tdb : Double
+  result : Result[State, EphemError]
+}
+
+#derive(Eq, @debug.Debug)
+pub struct PreciseMotion {
+  position : SplitVec3
+  velocity : SplitVec3
+  acceleration : SplitVec3
+}
+pub fn PreciseMotion::rounded(Self) -> Motion
+
+type QueryPlan
+pub fn QueryPlan::bodies(Self) -> (Int32, Int32, Int32)
+pub fn QueryPlan::coverage(Self) -> TimeWindows
+pub fn QueryPlan::gaps(Self) -> TimeWindows
+pub fn QueryPlan::grid(Self, Double, Double, Int32) -> Array[State] raise EphemError
+pub fn QueryPlan::horizon(Self) -> TimeSpan
+pub fn QueryPlan::locate(Self, Double) -> PlanSpan raise EphemError
+pub fn QueryPlan::required_segments(Self, TimeWindows) -> Array[Int32]
+pub fn QueryPlan::sample(Self, Array[Double]) -> Array[PlannedSample] raise EphemError
+pub fn QueryPlan::sample_grid(Self, Double, Double, Int32) -> Array[PlannedSample] raise EphemError
+pub fn QueryPlan::search(Self, EventCondition, SearchOptions) -> EventSearch raise EphemError
+pub fn QueryPlan::spans(Self) -> Array[PlanSpan]
+pub fn QueryPlan::state(Self, Double) -> State raise EphemError
+pub fn QueryPlan::states(Self, Array[Double]) -> Array[State] raise EphemError
+pub fn QueryPlan::usage(Self, Int32) -> TimeWindows raise EphemError
+pub fn QueryPlan::visit_grid(Self, Double, Double, Int32, (PlannedSample) -> Bool) -> Int32 raise EphemError
+
+type RangeAssembler
+pub fn RangeAssembler::finish(Self) -> Bytes raise EphemError
+pub fn RangeAssembler::new(Int32, Int32, max_bytes? : Int32) -> Self raise EphemError
+pub fn RangeAssembler::next_gap(Self, block_bytes? : Int32) -> MissingRange? raise EphemError
+pub fn RangeAssembler::push(Self, Int32, Bytes) -> Int32 raise EphemError
+pub fn RangeAssembler::remaining(Self) -> Int32
+
+type RangeBatch
+pub fn RangeBatch::cost(Self) -> RangeCost
+pub fn RangeBatch::finish(Self) -> Array[State] raise EphemError
+pub fn RangeBatch::pending(Self) -> Array[RangeWindow]
+pub fn RangeBatch::remaining(Self) -> Int32
+pub fn RangeBatch::supply(Self, RangeWindow, Bytes) -> Unit raise EphemError
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RangeBudget {
+  max_queries : Int32
+  max_evaluations : Int32
+  max_unique_bytes : Int64
+  max_window_bytes : Int32
+}
+pub fn RangeBudget::default() -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RangeCost {
+  queries : Int32
+  evaluations : Int32
+  distinct_records : Int32
+  windows : Int32
+  unique_bytes : Int64
+  unshared_bytes : Int64
+}
+
+type RangeDirectory
+pub fn RangeDirectory::catalog(Self) -> Array[TargetSummary]
+pub fn RangeDirectory::file_size(Self) -> Int32
+pub fn RangeDirectory::plan_queries(Self, Array[RangeQuery], budget? : RangeBudget) -> RangeBatch raise EphemError
+pub fn RangeDirectory::plan_segment(Self, Int32, Double) -> RecordPlan raise EphemError
+pub fn RangeDirectory::plan_state(Self, Int32, Int32, Double, frame? : Int32) -> RecordPlan raise EphemError
+pub fn RangeDirectory::segments(Self) -> Array[SegmentInfo]
+
+type RangeKernel
+pub fn RangeKernel::clear_cache(Self) -> Unit
+pub fn RangeKernel::directory(Self) -> RangeDirectory
+pub fn RangeKernel::open(Int32, (Int32, Int32) -> Bytes raise EphemError, limits? : Limits, policy? : RangePolicy) -> Self raise EphemError
+pub fn RangeKernel::segment_state(Self, Int32, Double) -> State raise EphemError
+pub fn RangeKernel::segments(Self) -> Array[SegmentInfo]
+pub fn RangeKernel::state(Self, Int32, Int32, Double, frame? : Int32) -> State raise EphemError
+pub fn RangeKernel::states(Self, Array[RangeQuery], budget? : RangeBudget) -> Array[State] raise EphemError
+pub fn RangeKernel::stats(Self) -> RangeStats
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RangePolicy {
+  block_bytes : Int32
+  cache_bytes : Int32
+  max_entries : Int32
+}
+pub fn RangePolicy::default() -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RangePurpose {
+  FileHeader
+  SummaryBlock(Int32)
+  NameBlock(Int32)
+  SegmentTrailer(Int32)
+  PolynomialRecord(Int32, Int32)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RangeQuery {
+  Relative(Int32, Int32, Double, Int32)
+  Direct(Int32, Double)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RangeRequest {
+  offset : Int32
+  length : Int32
+  purpose : RangePurpose
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RangeStats {
+  reads : Int64
+  requested_bytes : Int64
+  accepted_bytes : Int64
+  failed_reads : Int64
+  metadata_bytes : Int64
+  record_bytes : Int64
+  cache_hits : Int64
+  cache_misses : Int64
+  evictions : Int64
+  bypasses : Int64
+  cached_bytes : Int32
+  peak_cached_bytes : Int32
+  cached_records : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RangeWindow {
+  index : Int32
+  offset : Int32
+  length : Int32
+  records : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub struct RecordHeader {
+  directory : SpkDirectory
+  record_index : Int32
+  first_word : Int32
+  midpoint_tdb : Double
+  radius_seconds : Double
+}
+
+#derive(Eq, @debug.Debug)
+pub struct RecordJunction {
+  epoch : TdbInstant
+  left_record : Int32
+  right_record : Int32
+  left : Motion
+  right : Motion
+  jump : Motion
+}
+
+#derive(Eq, @debug.Debug)
+pub struct RecordLocation {
+  header : RecordHeader
+  normalized : SplitValue
+}
+
+type RecordPlan
+pub fn RecordPlan::finish(Self) -> State raise EphemError
+pub fn RecordPlan::pending(Self) -> Array[RangeRequest]
+pub fn RecordPlan::remaining(Self) -> Int32
+pub fn RecordPlan::supply(Self, RangeRequest, Bytes) -> Unit raise EphemError
+
+pub struct RecordSlice {
+  header : RecordHeader
+  start : TdbInstant
+  stop : TdbInstant
+  stop_inclusive : Bool
+}
+
+pub struct ReducedFit {
+  fit : ComponentFit
+  original_degree : Int32
+  omitted_bound : Double
+}
+
+pub(all) struct SearchOptions {
+  step_seconds : Double
+  tolerance_seconds : Double
+  max_evaluations : Int32
+  max_iterations : Int32
+  max_pieces : Int32
+}
+pub fn SearchOptions::new(Double, Double) -> Self
+
+#derive(Eq, @debug.Debug)
+pub struct SegmentArc {
+  segment_index : Int32
+  first_record : Int32
+  last_record : Int32
+  elapsed_seconds : SplitValue
+  mean_position : Vec3
+  mean_velocity : Vec3
+  integrated_velocity : Vec3
+  endpoint_displacement : Vec3
+  position_jumps : Vec3
+  velocity_jumps : Vec3
+  smooth_residual : Vec3
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) struct SegmentInfo {
   name : String
   start_tdb : Double
@@ -49,11 +450,147 @@ pub(all) struct SegmentInfo {
   data_type : Int32
 }
 
+#derive(@debug.Debug)
+pub struct SegmentVisibility {
+  descriptor : TimeSpan
+  visible : Array[TimeSpan]
+  shadowed : Array[SegmentWindow]
+}
+
+#derive(Eq, @debug.Debug)
+pub struct SegmentWindow {
+  window : TimeSpan
+  segment : Int32
+}
+
+pub struct Sightline {
+  direction : Direction
+  range_km : Double
+  range_rate_km_s : Double
+  transverse_km_s : Double
+  angular_rate_rad_s : Double
+  unit_rate : Vec3
+  longitude_rate : Double?
+  latitude_rate : Double?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SpkComponent {
+  X
+  Y
+  Z
+  VX
+  VY
+  VZ
+}
+
+#derive(Eq, @debug.Debug)
+pub struct SpkDirectory {
+  segment_index : Int32
+  segment : SegmentInfo
+  first_word : Int32
+  last_word : Int32
+  initial_tdb : Double
+  interval_seconds : Double
+  record_count : Int32
+  record_words : Int32
+  degree : Int32
+  component_count : Int32
+}
+pub fn SpkDirectory::boundary(Self, Int32) -> TdbInstant raise EphemError
+pub fn SpkDirectory::record_bytes(Self, Int32) -> (Int32, Int32) raise EphemError
+
+#derive(Eq, @debug.Debug)
+pub struct SplitValue {
+  high : Double
+  low : Double
+}
+
+#derive(Eq, @debug.Debug)
+pub struct SplitVec3 {
+  x_parts : SplitValue
+  y_parts : SplitValue
+  z_parts : SplitValue
+}
+pub fn SplitVec3::rounded(Self) -> Vec3
+
 #derive(Eq, @debug.Debug)
 pub(all) struct State {
   position : Vec3
   velocity : Vec3
 }
+pub fn State::angular_pair(Self, Self) -> AngularPair raise EphemError
+pub fn State::sightline(Self) -> Sightline raise EphemError
+
+pub struct StateDecomposition {
+  target : Int32
+  observer : Int32
+  ancestor : Int32
+  frame : Int32
+  tdb : Double
+  target_leg : Array[StateTerm]
+  observer_leg : Array[StateTerm]
+  target_to_ancestor : State
+  observer_to_ancestor : State
+  relative : State
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct StateRequest {
+  target : Int32
+  observer : Int32
+  frame : Int32
+}
+
+pub struct StateTerm {
+  location : RecordLocation
+  state : State
+}
+
+pub struct TargetSummary {
+  target : Int32
+  centers : Array[Int32]
+  frames : Array[Int32]
+  data_types : Array[Int32]
+  segment_indices : Array[Int32]
+  descriptor_coverage : TimeWindows
+  stored_words : Int32
+}
+
+#derive(Eq, @debug.Debug)
+type TdbInstant
+pub fn TdbInstant::compare_to(Self, Self) -> Int32
+pub fn TdbInstant::julian_date(Double, fraction? : Double) -> Self raise EphemError
+pub fn TdbInstant::julian_parts(Self) -> SplitValue raise EphemError
+pub fn TdbInstant::parts(Self) -> SplitValue
+pub fn TdbInstant::seconds(Double, residual? : Double) -> Self raise EphemError
+pub fn TdbInstant::shift(Self, Double, residual? : Double) -> Self raise EphemError
+pub fn TdbInstant::since(Self, Self) -> SplitValue raise EphemError
+
+#derive(Eq, @debug.Debug)
+pub struct TimeSpan {
+  start_tdb : Double
+  end_tdb : Double
+  start_closed : Bool
+  end_closed : Bool
+}
+pub fn TimeSpan::contains(Self, Double) -> Bool
+pub fn TimeSpan::intersection(Self, Self) -> Self?
+pub fn TimeSpan::new(Double, Double, start_closed? : Bool, end_closed? : Bool) -> Self raise EphemError
+
+type TimeWindows
+pub fn TimeWindows::clip(Self, TimeSpan) -> Self
+pub fn TimeWindows::complement(Self, TimeSpan) -> Self
+pub fn TimeWindows::containing(Self, Double) -> TimeSpan?
+pub fn TimeWindows::contains(Self, Double) -> Bool
+pub fn TimeWindows::covers(Self, TimeSpan) -> Bool
+pub fn TimeWindows::difference(Self, Self) -> Self
+pub fn TimeWindows::from_spans(Array[TimeSpan]) -> Self
+pub fn TimeWindows::intersection(Self, Self) -> Self
+pub fn TimeWindows::length(Self) -> Int32
+pub fn TimeWindows::spans(Self) -> Array[TimeSpan]
+pub fn TimeWindows::union(Self, Self) -> Self
+pub fn TimeWindows::with_margins(Self, Double, Double) -> Self raise EphemError
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Vec3 {
@@ -61,6 +598,9 @@ pub(all) struct Vec3 {
   y : Double
   z : Double
 }
+pub fn Vec3::direction(Self) -> Direction raise EphemError
+pub fn Vec3::length(Self) -> Double raise EphemError
+pub fn Vec3::separation(Self, Self) -> Double raise EphemError
 
 // Type aliases
 
