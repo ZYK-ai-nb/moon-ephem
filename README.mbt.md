@@ -37,14 +37,20 @@ fn geometric_state_from_spk(
 }
 ```
 
-Consumers import `ZYK-ai-nb/moon-ephem` as `@ephem`. To use the local 0.2.0
-candidate, extract the module as `library` next to an application named `consumer`.
+In a consumer project run `moon add ZYK-ai-nb/moon-ephem@0.2.1` and put
+`import { "ZYK-ai-nb/moon-ephem" @ephem }` in the package's `moon.pkg`.
+For an offline workspace, place the source in `library` next to `consumer`.
 Put `members = ["library","consumer"]` in their parent's `moon.work` and
-`import { "ZYK-ai-nb/moon-ephem@0.2.0" }` in the application's `moon.mod`.
-For the example above use `import { "ZYK-ai-nb/moon-ephem" @ephem }` in its
-`moon.pkg`. This setup requires no registry publication.
+`import { "ZYK-ai-nb/moon-ephem@0.2.1" }` in the application's `moon.mod`.
+
+Version 0.2.1 accepts exact zero times and residuals even when their decimal
+spelling exceeds the 4,096-character integer limit. It still rejects nonzero
+values that round to zero. Send JSON as raw text to preserve this distinction.
 
 ## A real kernel and a real independent oracle
+
+Use Node.js 22 or later and Python 3.12 or later for the checks below.
+CI uses Python 3.13. The first run downloads the pinned test data.
 
 ```sh
 python -m pip install -r scripts/dev-requirements.txt

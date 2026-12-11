@@ -36,6 +36,28 @@ test "decimal source is authoritative even for JS-hosted requests" {
 }
 
 ///|
+test "a zero time can exceed the integer token limit without masking underflow" {
+  let zeros = String::make(4097, '0')
+  let time = "-0." + zeros
+  let prefix = "{\"target\":399,\"observer\":0,\"tdb\":"
+  let queries = [
+    prefix + time + "E+123}",
+    prefix + time + "1e-5}",
+    "{\"target\":399,\"observer\":" + time + ",\"tdb\":0}",
+    prefix + "0}",
+  ]
+  let rows = checked_rows("{\"queries\":[" + queries.join(",") + "]}")
+  guard rows is [zero, Object(underflow), Object(overlong_id), control] else {
+    fail("expected four ordered replies")
+  }
+  assert_eq(zero, control)
+  guard control is Object(state) else { fail("expected a state") }
+  assert_eq(state.get("ok"), Some(Json(true)))
+  assert_eq(underflow.get("kind"), Some(Json("InvalidTime")))
+  assert_eq(overlong_id.get("kind"), Some(Json("Malformed")))
+}
+
+///|
 test "budget is committed only for completed replies, including gap samples" {
   let rows = checked_rows(
     (

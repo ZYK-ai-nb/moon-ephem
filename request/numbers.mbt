@@ -127,11 +127,25 @@ fn integer(
 }
 
 ///|
+/// JSON syntax has already been checked. Only the significand determines
+/// whether a zero Double is exact or the result of decimal underflow.
+fn zero_significand(raw : String) -> Bool {
+  for ch in raw {
+    match ch {
+      'e' | 'E' => break
+      '-' | '.' | '0' => continue
+      _ => return false
+    }
+  }
+  true
+}
+
+///|
 fn real(value : Json, key : String) -> Double raise @ephem.EphemError {
   guard value is Number(x, repr=Some(raw)) &&
     !x.is_nan() &&
     !x.is_inf() &&
-    (x != 0.0 || decimal_id(raw) == Some(0)) else {
+    (x != 0.0 || zero_significand(raw)) else {
     if key == "tdb" {
       raise @ephem.InvalidTime
     }

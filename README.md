@@ -2,6 +2,12 @@
 
 MoonEphem 从外部 SPK 星历计算目标相对观察者的几何位置和速度。可以交给它完整的星历，也可以让 Wasm 模块只向宿主请求用到的字节范围。
 
+## 安装和快速验证
+
+在使用方的 MoonBit 工程运行 `moon add ZYK-ai-nb/moon-ephem@0.2.1`，再按[库调用示例](README.mbt.md#run-the-library)导入。若已下载本仓库，可在根目录运行 `moon run cmd/demo --target wasm`。示例读取随库提供的人工内核，打印 39 个段及组合状态，无需联网下载星历。
+
+0.2.1 修复了超长十进制零时间被误拒的问题。编号仍限定为不超过 4096 个字符的精确 Int32，实数时间会拒绝下溢成零的非零值。[原申报书](docs/申报书.md)记录初审时的进度，当前功能和复验步骤见[验证记录](docs/verification.md)。
+
 **无需下载星历的演示**　运行 `python scripts/build_portable.py` 构建 `work/moon-ephem-wasm.zip`。在任意目录解压后，用 Node.js 22 或更新版执行 `node scripts/wasm-demo.mjs testdata/synthetic-le.bsp 399 0 0`。示例使用人工数据，位置第一分量为 122.32 km。也可[换成自己的内核与时刻](docs/wasm.md)。解压后的程序无需编译器和 Python。
 
 ## 从 16 MB 星历读取月地状态

@@ -144,6 +144,24 @@ def check(root, work):
     summary["decimal_tokens"] = len(tokens)
     summary["valid_integers"] = sum(valid)
 
+    # Check the exact ID length boundary using the same spelling as a time
+    # and a motion residual. The latter two are real-valued parameters.
+    limit = "0." + "0" * 4094
+    longer = limit + "0"
+    short_id, long_id, zero_time, zero_residual, tiny_time, tiny_residual = ordered([
+        raw_query(dict(GOOD, observer=MARK), limit),
+        raw_query(dict(GOOD, observer=MARK), longer),
+        raw_query(dict(GOOD, tdb=MARK), longer),
+        raw_query(dict(GOOD, op="motion", residual=MARK), "-" + longer + "E-42"),
+        raw_query(dict(GOOD, tdb=MARK), longer + "1"),
+        raw_query(dict(GOOD, op="motion", residual=MARK), longer + "1"),
+    ])
+    for row in (short_id, zero_time, zero_residual):
+        state_matches(row, refs[0])
+    assert long_id["kind"] == tiny_residual["kind"] == "Malformed"
+    assert tiny_time["kind"] == "InvalidTime"
+    summary["zero_boundary_cases"] = 6
+
     bad_rows = [
         dict(GOOD, segment=0), dict(GOOD, op="motion", segment=0),
         {"segment": 0, "tdb": 0, "frame": 1}, dict(GOOD, op="record", segment=0),
