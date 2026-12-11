@@ -37,6 +37,7 @@ jobs:
           python scripts/check_range_consumer.py --native
           python scripts/check_precision.py
           python scripts/check_observations.py
+          node scripts/check_protocol.mjs
       - name: Actual CLI and portable examples
         run: |
           python scripts/check_cli.py

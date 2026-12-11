@@ -37,5 +37,7 @@ DAF 注释读取按 [NAIF DAF 文档](https://naif.jpl.nasa.gov/pub/naif/toolkit
 
 `scripts/check_precision.py` 用项目自建的 18 段多项式与 Python 标准库 Decimal 检查高阶计算，`testdata/lunar-month.json` 只含手写查询。开发脚本生成的参考向量、临时下游工程和缓存未打入发行包。生成的 `.mbti` 来源为本工程的公开接口。CI 通过引用调用 GitHub Actions，发行包中保留根 MIT 许可与 jplephem 原许可。
 
+独立 Wasm 离线包由 `scripts/build_portable.py` 编译，附有项目 MIT 许可、LICENSE-jplephem、编译所用 moonbitlang/core 的 LICENSE-core 与 NOTICE-core。它只含两份人工 SPK 数据。真实星历由开发者在本机按需获取。
+
 开发使用 AI 辅助。维护者需解释二进制布局、TDB 与 UTC 的区别、切比雪夫导数的时间
 缩放、type 3 的编码速度、优先级与中心链，以及上述验证覆盖范围。

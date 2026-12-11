@@ -6,11 +6,11 @@ pub fn begin_segment(Double, Double) -> Int32
 
 pub fn begin_state(Double, Double, Double, Double) -> Int32
 
-pub fn component(Int32) -> Double
+pub fn component(Double) -> Double
 
 pub fn error_detail() -> Int32
 
-pub fn finish_range(Int32) -> Int32
+pub fn finish_range(Double) -> Int32
 
 pub fn open_kernel(Double) -> Int32
 
@@ -22,7 +22,7 @@ pub fn request_offset() -> Int32
 
 pub fn status() -> Int32
 
-pub fn supply_word(Int32, Int32, Int32) -> Int32
+pub fn supply_word(Double, Double, Double) -> Int32
 
 // Errors
 

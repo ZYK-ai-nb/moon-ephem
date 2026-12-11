@@ -8,12 +8,13 @@ import {dirname, resolve} from 'node:path';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const [kernel, request, output] = process.argv.slice(2);
-if (!kernel || !request || process.argv.length > 5) {
+if (!kernel || !request || output === '' || process.argv.length > 5) {
   console.error('Usage: node scripts/query.mjs kernel.bsp request.json [result.json]');
   process.exit(2);
 }
 
 function readInput(path, limit, destination) {
+  if (!statSync(path).isFile()) throw new Error('Expected a regular input file');
   const fd = openSync(path, 'r');
   try {
     const info = fstatSync(fd, {bigint:true});
@@ -22,7 +23,10 @@ function readInput(path, limit, destination) {
       throw new Error('Output refers to an input file');
     }
     const data = readFileSync(fd);
-    if (BigInt(data.length) !== info.size) throw new Error('Input changed while reading');
+    const after = fstatSync(fd, {bigint:true});
+    if (BigInt(data.length) !== info.size || info.size !== after.size || info.mtimeNs !== after.mtimeNs) {
+      throw new Error('Input changed while reading');
+    }
     return data;
   } finally {
     closeSync(fd);

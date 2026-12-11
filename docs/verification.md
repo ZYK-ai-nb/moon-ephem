@@ -19,9 +19,14 @@ python scripts/check_readme.py
 python scripts/check_cli.py
 python scripts/check_request.py
 python scripts/check_precision.py
+python scripts/build_portable.py
 ```
 
-在本机，RC2 与 0.10.21 的 Wasm、Wasm-GC、JS 各通过同一组 86 项测试。格式与仓库中的接口文件以 RC2 为准。全目标静态检查不等同于 Native 构建或执行。Windows RC2 的 Native 编译需要 MSVC。
+在本机，RC2 与 0.10.21 的 Wasm、Wasm-GC、JS 各通过同一组 90 项测试。格式与仓库中的接口文件以 RC2 为准。全目标静态检查不等同于 Native 构建或执行。Windows RC2 的 Native 编译需要 MSVC。
+
+**中心环与缓存回归**　人工内核中 901 和 902 互为中心。交换查询方向时，两次查询都应拒绝歧义环。如果目标和观察者先在共同节点汇合，汇合点上游的环不影响必要的相对状态。测试覆盖标量、精密时间、覆盖计划、分解和按需读取。另在只容一条记录的缓存中预热后续记录，禁止宿主第二次提供该记录，检查前面发生一次缺页后仍能完成批次或中心链。
+
+**独立模块**　在解压后的离线包中运行 `node scripts/check_protocol.mjs`。按两种字节序逐块重放，拒绝小数编号、越界偏移、无效打包字和迟到回执。再依次触发短读、损坏的目录、宿主离线，恢复字节源后同一实例须返回原先的正确状态。
 
 **编号回归**　将下列内容保存为 `input.json`，运行 `node scripts/query.mjs testdata/synthetic-le.bsp input.json output.json`。检查 `results` 中的每项。
 

@@ -45,14 +45,21 @@ export async function openEphemeris(moduleBytes, size, read) {
     if (code !== done) throw new EphemerisError(code, api.error_detail());
   }
 
-  async function open() { await pump(api.open_kernel(size), 2); }
+  let directoryReady = false;
+  async function open() {
+    // open_kernel discards the old directory. A failed reopen (including
+    // a full-length but invalid header) must be retried on the next job.
+    directoryReady = false;
+    await pump(api.open_kernel(size), 2);
+    directoryReady = true;
+  }
   await open();
   // A directory belongs to one file and a request to one cursor. Serialize
   // calls even when the caller dispatches several promises concurrently.
   let tail = Promise.resolve();
   function submit(start) {
     const task = tail.then(async () => {
-      if (api.status() === 1) await open(); // previous host read failed midway
+      if (!directoryReady || api.status() === 1) await open();
       await pump(start(), 3);
       const get = (_, i) => api.component(i);
       const state = Array.from({length:6}, get);

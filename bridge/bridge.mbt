@@ -200,16 +200,20 @@ pub fn request_length() -> Int32 {
 
 ///|
 /// Four consecutive bytes per call, packed least-significant byte first.
-/// A delayed or duplicate chunk must never damage the current request.
+/// Keep all arguments as f64 until validation. An i32 WebAssembly argument
+/// would convert a stale ID plus 2^32, a fractional offset or NaN before
+/// the cursor could reject it. A refused word consumes no bytes.
 #export_name("supply_word")
-pub fn supply_word(id : Int32, index : Int32, word : Int32) -> Int32 {
+pub fn supply_word(id : Double, offset : Double, word : Double) -> Int32 {
   if cursor.code != 1 ||
-    id != cursor.sequence ||
-    index != cursor.written ||
+    id != cursor.sequence.to_double() ||
+    offset != cursor.written.to_double() ||
     cursor.buffer.length() - cursor.written < 4 {
     return -9
   }
-  let bits = word.reinterpret_as_uint()
+  let packed = host_int(word) catch { _ => return -9 }
+  let bits = packed.reinterpret_as_uint()
+  let index = cursor.written
   for i in 0..<4 {
     cursor.buffer[index + i] = (bits >> (i * 8)).to_byte()
   }
@@ -219,10 +223,10 @@ pub fn supply_word(id : Int32, index : Int32, word : Int32) -> Int32 {
 
 ///|
 #export_name("finish_range")
-pub fn finish_range(id : Int32) -> Int32 {
+pub fn finish_range(id : Double) -> Int32 {
   guard cursor.request is Some(request) &&
     cursor.written == request.length &&
-    id == cursor.sequence else {
+    id == cursor.sequence.to_double() else {
     return -9
   }
   let data = Bytes::makei(cursor.buffer.length(), fn(i) { cursor.buffer[i] })
@@ -254,9 +258,10 @@ pub fn error_detail() -> Int32 {
 
 ///|
 #export_name("component")
-pub fn component(index : Int32) -> Double {
+pub fn component(index : Double) -> Double {
   guard cursor.result is Some(state) else { return 0.0 / 0.0 }
-  match index {
+  let slot = host_int(index) catch { _ => return 0.0 / 0.0 }
+  match slot {
     0 => state.position.x
     1 => state.position.y
     2 => state.position.z

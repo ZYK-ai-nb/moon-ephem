@@ -16,6 +16,8 @@ def main():
     assert re.search(r'^repository\s*=\s*"'+REPOSITORY+r'"',metadata,re.M),'wrong repository metadata'
     def git(*arguments):
         return subprocess.run(['git','-C',str(ROOT),*arguments],capture_output=True,text=True,encoding='utf-8')
+    if args.for_write and not (ROOT/'.git').exists():
+        raise SystemExit("Write checks require the actual Git checkout.")
     if (ROOT/'.git').exists():
         remote=git('remote','get-url','origin')
         if remote.returncode==0:

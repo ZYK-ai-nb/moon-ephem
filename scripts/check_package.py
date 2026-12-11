@@ -36,17 +36,7 @@ def main():
         z.extractall(library)
     for script in ("check_readme.py","check_cli.py","check_request.py"):
         subprocess.run([sys.executable,"scripts/"+script],cwd=library,check=True)
-    subprocess.run(["moon","build","bridge","--target","wasm","--release","--deny-warn"],
-                   cwd=library,check=True)
-    smoke = """import {readFile} from 'node:fs/promises';
-import {openEphemeris} from './scripts/wasm-kernel.mjs';
-const data=await readFile('testdata/synthetic-be.bsp');
-const wasm=await readFile('_build/wasm/release/build/bridge/bridge.wasm');
-const spk=await openEphemeris(wasm,data.byteLength,(o,n)=>data.subarray(o,o+n));
-const state=await spk.state(399,0,0);
-if (!(Math.abs(state.position_km[0]-122.32)<1e-10)) throw Error('big-endian package mismatch');
-"""
-    subprocess.run(["node","--input-type=module","-e",smoke],cwd=library,check=True)
+    subprocess.run([sys.executable,"scripts/build_portable.py"],cwd=library,check=True)
     report = dict(archive=str(archive),sha256=sha256(archive.read_bytes()).hexdigest(),
                   file_count=len(members),files=sorted(members))
     logs = work / "validation"
