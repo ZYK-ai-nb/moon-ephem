@@ -1,0 +1,61 @@
+# 0.2.0 验证记录
+
+本地候选版本沿用[申报书](申报书.md)的 DAF/SPK type 2、3 范围。0.1.0 读取完整字节并求相对状态。0.2.0 增加按需读取、可单独加载的 Wasm 模块、时段规划、双分量时间与月地运动示例。移植来源与数据取得方式见[来源说明](provenance.md)。本页记录本地试验，云端结果应以对应提交的工作流为准。
+
+## 先做离线复验
+
+在源码根目录使用 MoonBit 1.0.0-rc2、Node.js 24 和 Python 3.13。随库提供两种字节序的人工内核。以下步骤不需要下载真实星历。
+
+```sh
+moon version --all
+moon check --target all --deny-warn
+moon fmt --check
+moon info
+moon test --target wasm --deny-warn
+moon test --target wasm-gc --deny-warn
+moon test --target js --deny-warn
+moon run cmd/demo --target wasm
+python scripts/check_readme.py
+python scripts/check_cli.py
+python scripts/check_request.py
+python scripts/check_precision.py
+```
+
+在本机，RC2 与 0.10.21 的 Wasm、Wasm-GC、JS 各通过同一组 86 项测试。格式与仓库中的接口文件以 RC2 为准。全目标静态检查不等同于 Native 构建或执行。Windows RC2 的 Native 编译需要 MSVC。
+
+**编号回归**　将下列内容保存为 `input.json`，运行 `node scripts/query.mjs testdata/synthetic-le.bsp input.json output.json`。检查 `results` 中的每项。
+
+```json
+{"queries":[{"target":399.0000000000000001,"observer":0,"tdb":0},{"target":399,"observer":0,"segment":0,"tdb":0},{"target":39900e-2,"observer":0,"tdb":0}]}
+```
+
+前两项应返回 `Malformed`。第一项按十进制原文看有非零小数，第二项混用了两种寻址方式。第三项精确等于整数 399，应返回有效状态，位置第一分量约为 122.32 km。更多输入限制见[请求说明](requests.md)。
+
+## 用外部参考实现核对
+
+```sh
+python -m pip install -r scripts/dev-requirements.txt
+python scripts/generate_fixtures.py --check
+python scripts/check_real_kernel.py
+python scripts/check_range_consumer.py
+python scripts/check_observations.py
+moon build bridge --target wasm --release --deny-warn
+node scripts/wasm-demo.mjs work/kernels/de421.bsp
+```
+
+下载脚本核对固定哈希。缺少真实数据时会尝试下载，失败则终止。可预先缓存两个文件到 `work/kernels`。CSPICE、jplephem 和 NumPy 仅用于开发验证。几何状态使用 J2000 参考系、J2000 起算的 TDB 秒、km 和 km/s，无光行时修正。
+
+| 对象 | 独立参照与检查结果 |
+|---|---|
+| 人工内核 | 每种字节序 39 段、204 组状态。覆盖重叠段、最后端点和异常中心链。 |
+| DE430 摘录 | 994 组状态。对照 CSPICE 的最大位置分量差为 0 km，最大速度分量差约为 1.42 × 10⁻¹⁴ km/s。仅 CSPICE 的输入副本补齐未使用的物理记录尾部。 |
+| DE421 | 文件接口和无导入的 Wasm 模块分别核对 1,275 组状态。文件接口在样本中最大位置分量差为 0 km，最大速度分量差约为 3.55 × 10⁻¹⁵ km/s。另有 15 个越界时刻被拒绝。 |
+| 范围读取 | 独立消费者对照 54 组状态。读取 3,128 字节目录和 7,552 字节记录，缓存重放未新增读取。每个后端均检查。 |
+| 高阶与短间隔 | 用 100 位十进制正向递推核对 18 段、最高 256 阶的人工数据，每个后端 1,350 项标量检查。 |
+| 月地示例 | 32 个逐日样本，8 个多项式区间。独立参考找到的 3 个径向速度变号时刻都落入返回区间，每个区间宽度不超过 0.001 秒。 |
+
+真实状态按分量使用绝对和相对容差之和，位置为 `1e-6 + 2e-15 * abs(reference)`，速度为 `2e-12 + 2e-14 * abs(reference)`。有限样本的零差值不表示所有星历均无误差。读量只计算宿主交给模块的字节。[变号搜索](observations.md)受采样间距限制，不保证捕获相切或同一采样间隔内的多次过零。
+
+## 分发检查
+
+在 Git 检出目录运行 `python scripts/check_package.py`。脚本本地执行 `moon package --frozen`，核对包内文件清单、字节及两个许可文件，解压后重跑文档消费者、命令行和请求测试，再用大端内核验证独立 Wasm。该命令不会上传模块。各检查生成的摘要位于 `work/validation`。

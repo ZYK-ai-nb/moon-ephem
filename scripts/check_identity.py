@@ -8,6 +8,8 @@ REPOSITORY='https://github.com/ZYK-ai-nb/moon-ephem'
 
 
 def main():
+    if not __debug__:
+        raise SystemExit("Run without -O. Identity checks require assertions.")
     parser=argparse.ArgumentParser();parser.add_argument('--for-write',action='store_true');args=parser.parse_args()
     metadata=(ROOT/'moon.mod').read_text(encoding='utf-8')
     assert re.search(r'^name\s*=\s*"ZYK-ai-nb/moon-ephem"',metadata,re.M),'wrong module'
@@ -21,8 +23,11 @@ def main():
             assert normalized==REPOSITORY,'wrong actual origin'
         elif args.for_write:raise SystemExit('origin must be bound before writing')
         if args.for_write:
+            assert git('remote','get-url','--push','--all','origin').stdout.strip()==REPOSITORY+'.git','wrong push destination'
             assert git('config','user.name').stdout.strip()==OWNER,'wrong active Git author'
             assert git('config','user.email').stdout.strip()=='315433664+ZYK-ai-nb@users.noreply.github.com','wrong Git author email'
+            for key in ('GIT_AUTHOR_IDENT', 'GIT_COMMITTER_IDENT'):
+                assert git('var',key).stdout.startswith(OWNER+' <315433664+ZYK-ai-nb@users.noreply.github.com> '), key
         authors=git('log','--format=%an%x09%ae')
         if authors.returncode==0:
             assert set(authors.stdout.splitlines())=={OWNER+'\t315433664+ZYK-ai-nb@users.noreply.github.com'},'unexpected historical authors'

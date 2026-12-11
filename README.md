@@ -1,6 +1,28 @@
 # MoonEphem
 
-面向 Wasm 的 SPK 星历读取与求值库：在 MoonBit 中读取外部星历，计算几何位置和速度。
+MoonEphem 从外部 SPK 星历计算目标相对观察者的几何位置和速度。可以交给它完整的星历，也可以让 Wasm 模块只向宿主请求用到的字节范围。
+
+## 从 16 MB 星历读取月地状态
+
+在源码根目录使用 MoonBit 0.10.21 或 1.0.0-rc2、Node.js 和 Python 3.13。以下命令取回校验过的 DE421，构建独立 Wasm，再从真实文件按偏移读取。
+
+```sh
+python scripts/fetch_de421.py
+moon build bridge --target wasm --release --deny-warn
+node scripts/wasm-demo.mjs work/kernels/de421.bsp
+```
+
+在 J2000 后 478612800 TDB 秒，月球相对地球的位置约为 `[-269796.3283, 287544.7185, 90589.9602]` km。此例中打开目录及首次求值共交付 3,784 字节，DE421 文件共 16,788,480 字节。计数只涵盖模块请求的字节，不含下载和宿主预读。
+
+| 使用场景 | 入口 |
+|---|---|
+| 在浏览器或 Node 中加载无导入函数的 Wasm 模块 | [宿主调用示例](docs/wasm.md) |
+| 从 MoonBit 按需读取、合并重复范围、限制缓存 | [范围读取](docs/range-reader.md) |
+| 对一组天体求共同可用时段，解释中心链缺口 | [计划与批量求值](docs/coverage.md) |
+| 在换段时刻保留纳秒余量，读取多项式并求积分 | [双分量时间和解析求值](docs/precision.md) |
+| 判断哪些几何变号来自记录跳变，复查月球径向运动 | [月地示例](docs/observations.md)与[JSON 字段](docs/requests.md) |
+
+## 移植范围与独立验证
 
 范围性移植成熟 `jplephem` 的 DAF/SPK type 2/3 读取与切比雪夫核心，库运行只依赖
 MoonBit 标准库，支持 Wasm、Wasm-GC、JS、Native。使用 CSPICE 独立生成测试数据，
@@ -25,7 +47,7 @@ CSPICE、NumPy 或 Python；完整独立验证的开发依赖另见使用说明�
 - [十二月申报书](docs/申报书.md)
 - [标准、移植范围与来源](docs/provenance.md)
 - [同类检索与采用理由](docs/related-work.md)
-- [实际验证记录](docs/validation.md)
+- [当前验证方法和结果](docs/verification.md)与[早期版本记录](docs/validation.md)
 
 公开身份：`ZYK-ai-nb`。本项目与 MoonGeo 为不同工程，未使用其几何、空间索引实现。
 它不提供完整 SPICE、UTC 转 TDB、光行时或参考系旋转，时间和单位必须按说明提供。

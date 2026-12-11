@@ -34,10 +34,15 @@ jobs:
           python -m pip install -r scripts/dev-requirements.txt
           python scripts/generate_fixtures.py --check
           python scripts/check_real_kernel.py --native
+          python scripts/check_range_consumer.py --native
+          python scripts/check_precision.py
+          python scripts/check_observations.py
       - name: Actual CLI and portable examples
         run: |
           python scripts/check_cli.py
-          python scripts/check_readme.py
+          python scripts/check_request.py
+          python scripts/check_readme.py --native
+          python scripts/check_package.py
           moon run cmd/demo --target js
           moon run cmd/demo --target wasm
           moon run cmd/demo --target wasm-gc
@@ -49,3 +54,5 @@ jobs:
           path: |
             work/validation/
             !work/validation/**/*.bsp
+            !work/validation/**/de421-reference.json
+            !work/validation/**/result.json

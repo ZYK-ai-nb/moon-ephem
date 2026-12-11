@@ -9,7 +9,7 @@ in kilometres and velocity in kilometres/second. Its production dependency is
 only `moonbitlang/core`: no Python, NumPy, CSPICE, native FFI, filesystem or network
 is needed by the parser or evaluator. File I/O in the optional CLI uses Node.js.
 
-## Run the existing implementation
+## Run the library
 
 Requires MoonBit 0.10.21 or newer. In the repository:
 
@@ -23,7 +23,7 @@ moon run cmd/demo --target wasm
 
 The demo uses explicitly synthetic CSPICE-produced data and prints 39 segments
 and a composed state. Its data is a software fixture, not a planetary prediction.
-All library APIs also work on Native; compiling that backend requires a C compiler.
+The root package also targets Native. Windows builds of MoonBit RC2 need MSVC.
 
 ```mbt nocheck
 ///|
@@ -37,8 +37,12 @@ fn geometric_state_from_spk(
 }
 ```
 
-Consumers import `ZYK-ai-nb/moon-ephem` as `@ephem`. The module is initially
-distributed from this GitHub repository; a Mooncakes release has not been made.
+Consumers import `ZYK-ai-nb/moon-ephem` as `@ephem`. To use the local 0.2.0
+candidate, extract the module as `library` next to an application named `consumer`.
+Put `members = ["library","consumer"]` in their parent's `moon.work` and
+`import { "ZYK-ai-nb/moon-ephem@0.2.0" }` in the application's `moon.mod`.
+For the example above use `import { "ZYK-ai-nb/moon-ephem" @ephem }` in its
+`moon.pkg`. This setup requires no registry publication.
 
 ## A real kernel and a real independent oracle
 
@@ -59,8 +63,23 @@ The excerpt omits unused final padding. CSPICE's fixed-record file I/O needs zer
 appended for this check; no header, descriptor or used data word is changed. The
 MoonBit reader and the portable consumers read the original unpadded file.
 The checks fail if the external data cannot be fetched; no synthetic fallback is
-substituted for real-data validation. Full DE421 download was attempted locally
-but the NASA/JPL hosts were unreachable; no full-DE421 result is claimed.
+substituted for real-data validation.
+
+## Run a standalone WebAssembly module on DE421
+
+```sh
+python scripts/fetch_de421.py
+moon build bridge --target wasm --release --deny-warn
+node scripts/wasm-demo.mjs work/kernels/de421.bsp
+```
+
+The host receives byte offsets from the module. On this 16,788,480-byte file,
+opening the directory and computing the Moon relative to Earth at 478612800 TDB
+seconds requests a total of 3,784 bytes. This counts callback payloads, excluding
+the separate kernel download. See the [host protocol](docs/wasm.md) and
+[MoonBit range API](docs/range-reader.md). Use `python scripts/check_observations.py`
+with the development dependencies to compare 1,275 states to CSPICE via both
+this WebAssembly module and the complete-file CLI.
 
 ## File interface
 
@@ -80,7 +99,7 @@ needed to run it. For the explicit synthetic fixture instead:
 node scripts/query.mjs testdata/synthetic-le.bsp testdata/example-request.json work/result.json
 ```
 
-Each query supplies `target`, `observer`, `tdb` and optional numeric `frame`
+For the default state operation each query supplies `target`, `observer`, `tdb` and optional numeric `frame`
 (default 1, J2000). Alternatively `segment` chooses a raw segment by zero-based
 index. The result includes metadata and ordered per-query results. A matching
 frame is required along the used path; the library never performs frame rotation.
@@ -88,6 +107,9 @@ frame is required along the used path; the library never performs frame rotation
 Exit 0 means every query succeeded; exit 1 means a query, input, file or build
 failed; exit 2 means incorrect command usage. Errors do not silently select an
 older, supported segment when the highest-priority covering segment is unsupported.
+The portable `request` package accepts the same JSON on all library targets.
+See [request fields](docs/requests.md), [coverage](docs/coverage.md),
+[split times and integration](docs/precision.md) and [radial events](docs/observations.md).
 
 ## Supported contract
 
@@ -113,8 +135,9 @@ memory mapping, or mission navigation. Input time must already be in TDB seconds
 Unix timestamps and UTC strings cannot be used as interchangeable inputs.
 
 Default limits are 256 MiB input, 4096 segments, 1,000,000 records per segment,
-degree 256 and 128 center edges. Callers can pass validated `Limits`. Parsing
-retains the full supplied byte value; this is not a streaming large-kernel reader.
+degree 256 and 128 center edges. Callers can pass validated `Limits`.
+`Kernel::parse` retains all bytes. `RangeKernel` requests selected ranges of
+an immutable, seekable source. Its cache limits apply to record payloads.
 Numerical comparisons cover finite stated samples and do not certify every kernel
 or physical model's scientific accuracy.
 

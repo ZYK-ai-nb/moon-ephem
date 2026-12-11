@@ -1,28 +1,67 @@
-"""Compile the unchanged README API example in an isolated consumer."""
+"""Build the documentation in an independent, local MoonBit consumer."""
 from pathlib import Path
-import re,shutil,subprocess,tempfile
-ROOT=Path(__file__).resolve().parents[1]
+import argparse
+import re
+import shutil
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def blocks(name, expected):
+    doc = (ROOT / name).read_text(encoding="utf-8")
+    found = re.findall(r"^```mbt(?: nocheck)?\s*\n(.*?)^```", doc, re.M | re.S)
+    if len(found) != expected:
+        raise RuntimeError(f"Missing or untested documentation snippets in {name}")
+    return found
 
 
 def main():
-    workspace=Path(tempfile.mkdtemp(prefix='readme-consumer-',dir=ROOT/'work'))
-    shutil.copytree(ROOT,workspace/'library',ignore=shutil.ignore_patterns('work','deliverables','.git','_build','.mooncakes','__pycache__'))
-    consumer=workspace/'consumer';consumer.mkdir()
-    (workspace/'moon.work').write_text('members = ["library", "consumer"]\n')
-    version=re.search(r'^version\s*=\s*"([^"]+)"',(ROOT/'moon.mod').read_text(),re.M).group(1)
-    (consumer/'moon.mod').write_text(f'name = "test/moonephem-readme"\nimport {{ "ZYK-ai-nb/moon-ephem@{version}" }}\n')
-    (consumer/'moon.pkg').write_text('import { "ZYK-ai-nb/moon-ephem" @ephem } for "test"\n')
-    blocks=re.findall(r'```mbt nocheck\s*(.*?)```',(ROOT/'README.mbt.md').read_text(encoding='utf-8'),re.S)
-    assert len(blocks)==1
-    blob=''.join('\\x%02x'%b for b in (ROOT/'testdata/synthetic-le.bsp').read_bytes())
-    code=blocks[0]+'\n///|\ntest "README function is callable" {\n  let state = geometric_state_from_spk(b"'+blob+'")\n  assert_true((state.position.x - 122.32).abs() < 1.0e-10)\n}\n'
-    (consumer/'readme_test.mbt').write_text(code,encoding='utf-8',newline='\n')
-    logs=ROOT/'work/validation/readme';logs.mkdir(parents=True,exist_ok=True)
-    for backend in ['wasm','wasm-gc','js']:
-        p=subprocess.run(['moon','test','consumer','--target',backend,'--deny-warn'],cwd=workspace,capture_output=True,text=True,encoding='utf-8',timeout=120)
-        (logs/f'{backend}.log').write_text(p.stdout+p.stderr,encoding='utf-8')
-        assert p.returncode==0,(backend,p.stdout[-1000:],p.stderr[-1000:])
-        print('README consumer',backend,p.stdout.strip())
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--native", action="store_true")
+    args = parser.parse_args()
+    logs = ROOT / "work/validation/readme"
+    logs.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="doc-consumer-", dir=ROOT / "work") as tmp:
+        workspace = Path(tmp)
+        ignore = shutil.ignore_patterns("work","deliverables",".git","_build",".mooncakes","__pycache__")
+        shutil.copytree(ROOT, workspace / "library", ignore=ignore)
+        consumer = workspace / "consumer"
+        consumer.mkdir()
+        (workspace / "moon.work").write_text('members = ["library","consumer"]\n')
+        version = re.search(r'^version\s*=\s*"([^"]+)"', (ROOT/"moon.mod").read_text(), re.M)[1]
+        (consumer / "moon.mod").write_text(
+            f'name = "test/moonephem-docs"\nimport {{ "ZYK-ai-nb/moon-ephem@{version}" }}\n')
+        (consumer / "moon.pkg").write_text(
+            'import { "ZYK-ai-nb/moon-ephem" @ephem, "ZYK-ai-nb/moon-ephem/testdata" @fixture, '
+            '"ZYK-ai-nb/moon-ephem/request" @request } for "test"\n')
+        snippets = (blocks("README.mbt.md", 1) + blocks("docs/coverage.md", 1)
+                    + blocks("docs/precision.md", 1) + blocks("docs/range-reader.md", 2)
+                    + blocks("docs/observations.md", 1))
+        snippets.append('''///|
+test "documented scalar, integral and JSON interfaces" {
+  let data = @fixture.little()
+  let state = geometric_state_from_spk(data)
+  assert_true((state.position.x - 122.32).abs() < 1.0e-10)
+  let motion = sample_motion(data,10,0,0.0,0)
+  assert_true((motion.position.x - 11.16).abs() < 1.0e-10)
+  assert_true((local_x_mean(data) - 11.133333333333333).abs() < 1.0e-10)
+  let input =
+    #|{"queries":[{"op":"decompose","target":399,"observer":3,"tdb":0}]}
+  let reply = @request.run(data,input)
+  assert_true(reply.contains("target_leg"))
+}''')
+        (consumer / "guides_test.mbt").write_text("\n\n".join(snippets)+"\n", encoding="utf-8")
+        for target in ["wasm","wasm-gc","js"] + (["native"] if args.native else []):
+            cmd = ["moon","test","consumer","--target",target,"--deny-warn"]
+            proc = subprocess.run(cmd,cwd=workspace,text=True,capture_output=True,timeout=180,encoding="utf-8")
+            message = proc.stdout + proc.stderr
+            (logs / f"{target}.log").write_text(message, encoding="utf-8")
+            if proc.returncode:
+                raise SystemExit(message[-2000:])
+            print("Documentation consumer", target, message.strip())
 
 
-if __name__=='__main__':main()
+if __name__ == "__main__":
+    main()

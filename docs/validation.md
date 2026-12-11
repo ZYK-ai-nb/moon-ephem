@@ -1,5 +1,7 @@
 # 2026-12-03 验证记录
 
+> 本页保留 0.1.0 当时的测试与报名状态。0.2.0 的外部内核、独立 Wasm 模块和复验步骤见[当前验证记录](verification.md)。
+
 工程位于 `D:\CodexProjects\MoonEphem`，独立于十一月 MoonGeo。模块为
 `ZYK-ai-nb/moon-ephem@0.1.0`，Git 作者使用该账号的 GitHub noreply 邮箱，公开材料
 不含报名电话和私人邮箱。未代提交报名表，未获本项目初审结果，也尚未发布 Mooncakes。
