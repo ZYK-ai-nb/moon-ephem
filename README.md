@@ -4,9 +4,9 @@ MoonEphem 从外部 SPK 星历计算目标相对观察者的几何位置和速�
 
 ## 安装和快速验证
 
-在使用方的 MoonBit 工程运行 `moon add ZYK-ai-nb/moon-ephem@0.2.2`，再按[库调用示例](README.mbt.md#run-the-library)导入。若已下载本仓库，可在根目录运行 `moon run cmd/demo --target wasm`。示例读取随库提供的人工内核，打印 39 个段及组合状态，无需联网下载星历。
+在使用方的 MoonBit 工程运行 `moon add ZYK-ai-nb/moon-ephem@0.2.3`，再按[库调用示例](README.mbt.md#run-the-library)导入。若已下载本仓库，可在根目录运行 `moon run cmd/demo --target wasm`。示例读取随库提供的人工内核，打印 39 个段及组合状态，无需联网下载星历。
 
-0.2.2 固定验收工具链并补上独立安装复验，星历读取、求值和误差容限沿用 0.2.1。运行 `python scripts/check_readme.py --registry` 可在没有本地源码覆盖的临时项目中检查已发布包。
+0.2.3 修正了 0.2.2 的独立安装检查目录，星历读取、求值和误差容限沿用 0.2.1。运行 `python scripts/check_readme.py --registry`，检查注册表版本和 5 个独立工程示例。仓库本身的 91 项测试另行运行。
 
 0.2.1 修复了超长十进制零时间被误拒的问题。编号仍限定为不超过 4096 个字符的精确 Int32，实数时间会拒绝下溢成零的非零值。[原申报书](docs/申报书.md)记录初审时的进度，当前功能和复验步骤见[验证记录](docs/verification.md)。
 

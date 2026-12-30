@@ -37,15 +37,15 @@ fn geometric_state_from_spk(
 }
 ```
 
-In a consumer project run `moon add ZYK-ai-nb/moon-ephem@0.2.2` and put
+In a consumer project run `moon add ZYK-ai-nb/moon-ephem@0.2.3` and put
 `import { "ZYK-ai-nb/moon-ephem" @ephem }` in the package's `moon.pkg`.
 For an offline workspace, place the source in `library` next to `consumer`.
 Put `members = ["library","consumer"]` in their parent's `moon.work` and
-`import { "ZYK-ai-nb/moon-ephem@0.2.2" }` in the application's `moon.mod`.
+`import { "ZYK-ai-nb/moon-ephem@0.2.3" }` in the application's `moon.mod`.
 
 To verify the published package without a local workspace override, run
 `python scripts/check_readme.py --registry` in the checkout. Add `--native`
-when a C toolchain is available. Version 0.2.2 retains the 0.2.1 evaluator.
+when a C toolchain is available. Version 0.2.3 runs the five examples in the consumer module, separately from the 91 library tests. It retains the 0.2.1 evaluator.
 
 Since 0.2.1 the parser accepts exact zero times and residuals even when their decimal
 spelling exceeds the 4,096-character integer limit. It still rejects nonzero

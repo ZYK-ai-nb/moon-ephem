@@ -73,14 +73,16 @@ test "documented scalar, integral and JSON interfaces" {
         if args.registry:
             check_registry(consumer, version, logs)
         for target in ["wasm","wasm-gc","js"] + (["native"] if args.native else []):
-            cmd = ["moon", "test", "--target", target, "--deny-warn"]
-            if not args.registry:
-                cmd.insert(2, "consumer")
-            proc = subprocess.run(cmd,cwd=workspace,text=True,capture_output=True,timeout=180,encoding="utf-8")
+            # Always target the generated file inside its own module. Without a
+            # moon.work, running in its parent would select the repository tests.
+            cmd = ["moon", "test", "guides_test.mbt", "--target", target, "--deny-warn"]
+            proc = subprocess.run(cmd,cwd=consumer,text=True,capture_output=True,timeout=180,encoding="utf-8")
             message = proc.stdout + proc.stderr
             (logs / f"{target}.log").write_text(message, encoding="utf-8")
             if proc.returncode:
                 raise SystemExit(message[-2000:])
+            if "Total tests: 5, passed: 5, failed: 0." not in message:
+                raise SystemExit(f"Expected five consumer examples on {target}: {message[-600:]}")
             print("Documentation consumer", target, message.strip())
 
 

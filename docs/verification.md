@@ -1,4 +1,4 @@
-# 0.2.2 验证记录
+# 0.2.3 验证记录
 
 [申报书](申报书.md)保留初审时的进度。0.1.0 读取完整字节并求相对状态。0.2.0 增加按需读取、可单独加载的 Wasm 模块、时段规划、双分量时间与月地运动示例。0.2.1 修正了实数零的输入校验，范围仍为 DAF/SPK type 2、3。移植来源与数据取得方式见[来源说明](provenance.md)。
 
@@ -22,7 +22,7 @@ python scripts/check_precision.py
 python scripts/build_portable.py
 ```
 
-0.2.2 没有修改求值代码或原有的 91 项测试。以同一提交的[公开 CI](https://github.com/ZYK-ai-nb/moon-ephem/actions/workflows/ci.yml) 为准：RC3 在 Debug 和 Release 下分别运行 `moon check`、`moon build` 和 `moon test`，均启用 `--deny-warn`。支持的后端为 Wasm、Wasm-GC、JS 和 Native。Windows 的 Native 构建建议使用 MSVC。
+0.2.3 没有修改求值代码或原有的 91 项测试。以同一提交的[公开 CI](https://github.com/ZYK-ai-nb/moon-ephem/actions/workflows/ci.yml) 为准：RC3 在 Debug 和 Release 下分别运行 `moon check`、`moon build` 和 `moon test`，均启用 `--deny-warn`。支持的后端为 Wasm、Wasm-GC、JS 和 Native。Windows 的 Native 构建建议使用 MSVC。
 
 **时间与编号的边界**　`python scripts/check_request.py` 将相同的十进制原文分别放入编号、时间和时间余量字段。以 `0.` 开头，后接 4094 个零时，长度刚好等于编号上限，观察者 0 有效。再补一位零，编号应报 `Malformed`，时间与余量仍按零求值。末尾再添非零位，时间必须报 `InvalidTime`，余量报 `Malformed`。同时测量返回的位置和速度，防止错误的时间被静默接受。
 
@@ -65,6 +65,6 @@ node scripts/wasm-demo.mjs work/kernels/de421.bsp
 
 ## 分发检查
 
-发布后运行 `python scripts/check_readme.py --registry`。脚本新建临时工程，不生成 `moon.work`，从 `moon tree --json` 核对注册表来源和确切版本，再用真实安装的依赖执行文档示例。配有 C 工具链时可加 `--native`。在发布提交上手动触发 CI 会复验四个后端的独立安装。
+发布后运行 `python scripts/check_readme.py --registry`。脚本新建临时工程，不生成 `moon.work`，从 `moon tree --json` 核对注册表来源和确切版本，再进入该工程执行 `moon test guides_test.mbt`，每个后端必须通过 5 个示例。0.2.2 在临时工程的父目录执行测试，可能错误地运行主仓库的 91 项测试；该结果不能作为独立安装通过的依据。配有 C 工具链时可加 `--native`。在发布提交上手动触发 CI 会复验四个后端的独立安装。
 
 在 Git 检出目录运行 `python scripts/check_package.py`。脚本本地执行 `moon package --frozen`，核对包内文件清单、字节及两个许可文件，解压后重跑文档消费者、命令行和请求测试，再用大端内核验证独立 Wasm。该命令不会上传模块。各检查生成的摘要位于 `work/validation`。
