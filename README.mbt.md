@@ -11,7 +11,7 @@ is needed by the parser or evaluator. File I/O in the optional CLI uses Node.js.
 
 ## Run the library
 
-Requires MoonBit 0.10.21 or newer. In the repository:
+CI uses MoonBit `1.0.0-rc3+59b6157b9`. In the repository:
 
 ```sh
 moon check --target all --deny-warn
@@ -23,7 +23,7 @@ moon run cmd/demo --target wasm
 
 The demo uses explicitly synthetic CSPICE-produced data and prints 39 segments
 and a composed state. Its data is a software fixture, not a planetary prediction.
-The root package also targets Native. Windows builds of MoonBit RC2 need MSVC.
+The root package also targets Native. Use MSVC for Native builds on Windows.
 
 ```mbt nocheck
 ///|
@@ -37,13 +37,17 @@ fn geometric_state_from_spk(
 }
 ```
 
-In a consumer project run `moon add ZYK-ai-nb/moon-ephem@0.2.1` and put
+In a consumer project run `moon add ZYK-ai-nb/moon-ephem@0.2.2` and put
 `import { "ZYK-ai-nb/moon-ephem" @ephem }` in the package's `moon.pkg`.
 For an offline workspace, place the source in `library` next to `consumer`.
 Put `members = ["library","consumer"]` in their parent's `moon.work` and
-`import { "ZYK-ai-nb/moon-ephem@0.2.1" }` in the application's `moon.mod`.
+`import { "ZYK-ai-nb/moon-ephem@0.2.2" }` in the application's `moon.mod`.
 
-Version 0.2.1 accepts exact zero times and residuals even when their decimal
+To verify the published package without a local workspace override, run
+`python scripts/check_readme.py --registry` in the checkout. Add `--native`
+when a C toolchain is available. Version 0.2.2 retains the 0.2.1 evaluator.
+
+Since 0.2.1 the parser accepts exact zero times and residuals even when their decimal
 spelling exceeds the 4,096-character integer limit. It still rejects nonzero
 values that round to zero. Send JSON as raw text to preserve this distinction.
 

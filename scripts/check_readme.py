@@ -1,6 +1,7 @@
-"""Build the documentation in an independent, local MoonBit consumer."""
+"""Run the same examples against a local workspace or a fresh Mooncakes install."""
 from pathlib import Path
 import argparse
+import json
 import re
 import shutil
 import subprocess
@@ -17,19 +18,35 @@ def blocks(name, expected):
     return found
 
 
+def check_registry(consumer, version, logs):
+    subprocess.run(["moon", "update"], cwd=consumer, timeout=180, check=True)
+    tree = subprocess.check_output(["moon", "tree", "--json"], cwd=consumer, timeout=180)
+    (logs / "tree.json").write_bytes(tree)
+    graph = json.loads(tree)
+    modules = [m for m in graph["modules"] if m["name"] == "ZYK-ai-nb/moon-ephem"]
+    if (graph["status"] != "success" or len(modules) != 1
+            or modules[0]["version"] != version or modules[0].get("workspace_member")
+            or modules[0]["source"]["kind"] != "registry"):
+        raise RuntimeError(f"Expected Mooncakes version {version}, got {modules}")
+    print(f"Resolved ZYK-ai-nb/moon-ephem@{version} from Mooncakes")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--native", action="store_true")
+    parser.add_argument("--registry", action="store_true",
+                        help="use the published version in moon.mod without a local override")
     args = parser.parse_args()
-    logs = ROOT / "work/validation/readme"
+    logs = ROOT / "work/validation" / ("registry" if args.registry else "readme")
     logs.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="doc-consumer-", dir=ROOT / "work") as tmp:
         workspace = Path(tmp)
-        ignore = shutil.ignore_patterns("work","deliverables",".git","_build",".mooncakes","__pycache__")
-        shutil.copytree(ROOT, workspace / "library", ignore=ignore)
         consumer = workspace / "consumer"
         consumer.mkdir()
-        (workspace / "moon.work").write_text('members = ["library","consumer"]\n')
+        if not args.registry:
+            ignore = shutil.ignore_patterns("work","deliverables",".git","_build",".mooncakes","__pycache__")
+            shutil.copytree(ROOT, workspace / "library", ignore=ignore)
+            (workspace / "moon.work").write_text('members = ["library","consumer"]\n')
         version = re.search(r'^version\s*=\s*"([^"]+)"', (ROOT/"moon.mod").read_text(), re.M)[1]
         (consumer / "moon.mod").write_text(
             f'name = "test/moonephem-docs"\nimport {{ "ZYK-ai-nb/moon-ephem@{version}" }}\n')
@@ -53,8 +70,12 @@ test "documented scalar, integral and JSON interfaces" {
   assert_true(reply.contains("target_leg"))
 }''')
         (consumer / "guides_test.mbt").write_text("\n\n".join(snippets)+"\n", encoding="utf-8")
+        if args.registry:
+            check_registry(consumer, version, logs)
         for target in ["wasm","wasm-gc","js"] + (["native"] if args.native else []):
-            cmd = ["moon","test","consumer","--target",target,"--deny-warn"]
+            cmd = ["moon", "test", "--target", target, "--deny-warn"]
+            if not args.registry:
+                cmd.insert(2, "consumer")
             proc = subprocess.run(cmd,cwd=workspace,text=True,capture_output=True,timeout=180,encoding="utf-8")
             message = proc.stdout + proc.stderr
             (logs / f"{target}.log").write_text(message, encoding="utf-8")
